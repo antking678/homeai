@@ -85,6 +85,10 @@ PY
     dc pull --ignore-buildable && dc build platform
     ./scripts/openclaw-configure.sh
     dc up -d --remove-orphans
+    if [ -f /usr/local/sbin/ai-netsetup.py ]; then   # the network helper lives outside this folder: refresh it too
+      sudo -n true 2>/dev/null || echo "· updating the network helper needs sudo (your login password)"
+      sudo bash host/netsetup/install.sh --refresh || echo "  (skipped; later: sudo bash host/netsetup/install.sh --refresh)"
+    fi
     [ -f /etc/systemd/system/homeai-health.timer ] || { echo "· adding the health check timers"; sudo ./scripts/install-timers.sh "$USER" "$ROOT" "$HOME"; }
     echo "Updated to $(cat VERSION)" ;;
   version) echo "homeai $(cat VERSION) · OpenClaw $(env_get OPENCLAW_VERSION)" ;;

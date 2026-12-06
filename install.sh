@@ -176,10 +176,10 @@ if [ -n "$WITH_TS" ] || ask "$(L "Install Tailscale? (reach your assistant safel
   ok "$(L "Tailscale installed. Sign in with: sudo tailscale up, then follow the remote-access step in Help" "Tailscale 已安装。运行 sudo tailscale up 登录，然后按“帮助”里远程访问那一步操作")"
 fi
 if [ -n "$WITH_NET" ] || ask "$(L "Will this machine move between places (another home, an office)? Install the network setup helper" "这台机器会在不同地方之间搬动吗（另一个家、办公室）？安装联网设置助手")"; then
-  sudo bash host/netsetup/install.sh && ok "$(L "Network setup helper installed" "联网设置助手已安装")"
+  if sudo bash host/netsetup/install.sh; then ok "$(L "Network setup helper installed" "联网设置助手已安装")"; else warn "$(L "Network setup helper failed; retry: sudo bash host/netsetup/install.sh" "联网设置助手安装失败；重试：sudo bash host/netsetup/install.sh")"; fi
 fi
 if [ -n "$WITH_IPAD" ] || ask "$(L "Read WeChat history from an iPad/iPhone backup? (optional, your own device only)" "要从 iPad/iPhone 备份里读取微信聊天记录吗？（可选，只限你自己的设备）")"; then
-  sudo bash host/ipad/install.sh && ok "$(L "iPad backup tools installed; add the source on the site" "iPad 备份工具已安装；到网站上添加这个数据源")"
+  if sudo bash host/ipad/install.sh; then ok "$(L "iPad backup tools installed; add the source on the site" "iPad 备份工具已安装；到网站上添加这个数据源")"; else warn "$(L "iPad tools failed; retry: sudo bash host/ipad/install.sh" "iPad 工具安装失败；重试：sudo bash host/ipad/install.sh")"; fi
 fi
 
 if [ -n "$WITH_MAINT" ] || ask "$(L "Install Claude Code as the maintenance AI? (it fixes problems on this machine by itself; needs a Claude subscription or API key)" "安装 Claude Code 作为维护 AI 吗？（它会自己修这台机器上的问题；需要 Claude 订阅或 API Key）")"; then

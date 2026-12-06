@@ -81,21 +81,60 @@ def hotspot_down():
 
 STATE = {"nets": [], "msg": "", "done": False, "dev": None}
 
-PAGE = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>HomeAI · connect to a network</title>
-<style>body{{font:16px -apple-system,"Segoe UI",Roboto,sans-serif;max-width:480px;margin:24px auto;padding:0 16px;color:#1d2229}}
-h2{{font-size:20px}}label{{display:block;margin:14px 0 4px;font-weight:600}}select,input,button{{font:inherit;width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;box-sizing:border-box}}
-button{{background:#2f6fde;color:#fff;border:0;margin-top:18px}}.msg{{background:#fff4d6;padding:10px 12px;border-radius:8px;margin:12px 0}}
-.muted{{color:#6b7380;font-size:14px}}</style></head><body>
-<h2>Connect HomeAI to your Wi-Fi</h2>{msg}
-<form method="post"><label>Choose your Wi-Fi</label><select name="ssid">{options}<option value="">(not listed: type it below ↓)</option></select>
-<label>Or type the Wi-Fi name</label><input name="ssid_manual" placeholder="for hidden or unlisted networks">
-<label>Wi-Fi password</label><input name="password" type="password" placeholder="empty for open networks">
-<button>Connect</button></form>
-<p class="muted">After Connect, this machine closes the “{hotspot}” hotspot and joins your Wi-Fi; your phone drops off the hotspot.<br>
-About a minute later: if it worked, your phone gets a push (if ntfy/Bark is set up) and the site is at <b>https://{host}.local</b>;
-if the password was wrong, the “{hotspot}” hotspot comes back: join it again and reopen this page to see why.</p>
-<p class="muted"><a href="/rescan">Scan Wi-Fi again</a></p></body></html>"""
+ZH = {  # the page follows the site's language ("lang" in the config, written by install.sh)
+    "HomeAI · connect to a network": "HomeAI · 连接网络",
+    "Connect HomeAI to your Wi-Fi": "让 HomeAI 连上你的 WiFi",
+    "Choose your Wi-Fi": "选择你的 WiFi",
+    "(not listed: type it below ↓)": "（没列出来：在下面手动输入 ↓）",
+    "Or type the Wi-Fi name": "或者手动输入 WiFi 名字",
+    "for hidden or unlisted networks": "隐藏的或没列出来的网络",
+    "Wi-Fi password": "WiFi 密码",
+    "empty for open networks": "没有密码的网络留空",
+    "Connect": "连接",
+    "After Connect, this machine closes the “{hotspot}” hotspot and joins your Wi-Fi; your phone drops off the hotspot.":
+        "点「连接」后，这台机器会关掉「{hotspot}」热点并连上你的 WiFi，手机也会从热点断开。",
+    "About a minute later: if it worked, your phone gets a push (if ntfy/Bark is set up) and the site is at <b>https://{host}.local</b>;":
+        "大约 1 分钟后：如果成功，手机会收到推送（需已设置 ntfy/Bark），网站地址是 <b>https://{host}.local</b>；",
+    "if the password was wrong, the “{hotspot}” hotspot comes back: join it again and reopen this page to see why.":
+        "如果密码错了，「{hotspot}」热点会重新出现：再连上它，重新打开这个页面就能看到原因。",
+    "Scan Wi-Fi again": "重新扫描 WiFi",
+    "signal": "信号", "secured": "有密码", "open": "无密码",
+    "Scanned again (the hotspot may drop briefly while scanning; rejoin it if so)": "已重新扫描（扫描时热点可能短暂断开，断了就重新连上）",
+    "Choose or type a Wi-Fi name": "请选择或输入 WiFi 名字",
+    "Connecting to “{ssid}” …": "正在连接「{ssid}」…",
+    "Your phone will drop off this hotspot. In about a minute: on success you get a push; then open <b>https://{host}.local</b>.":
+        "手机会从这个热点断开。大约 1 分钟后：成功的话会收到推送，然后打开 <b>https://{host}.local</b>。",
+    "If it fails, the “{hotspot}” hotspot comes back: join it and reload this page to see why.":
+        "如果失败，「{hotspot}」热点会重新出现：连上它，刷新这个页面就能看到原因。",
+    "wrong password": "密码错误", "timed out": "超时",
+    "Could not join “{ssid}”: {reason}. Please try again.": "没能连上「{ssid}」：{reason}。请再试一次。",
+}
+
+
+def T(text):
+    try:
+        zh = conf().get("lang") == "zh"
+    except (OSError, ValueError):
+        zh = False
+    return ZH.get(text, text) if zh else text
+
+
+def page_html():
+    return f"""<!DOCTYPE html><html lang="{'zh-CN' if T('Connect') != 'Connect' else 'en'}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>{T("HomeAI · connect to a network")}</title>
+<style>body{{{{font:16px -apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;max-width:480px;margin:24px auto;padding:0 16px;color:#1d2229}}}}
+h2{{{{font-size:20px}}}}label{{{{display:block;margin:14px 0 4px;font-weight:600}}}}select,input,button{{{{font:inherit;width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;box-sizing:border-box}}}}
+button{{{{background:#2f6fde;color:#fff;border:0;margin-top:18px}}}}.msg{{{{background:#fff4d6;padding:10px 12px;border-radius:8px;margin:12px 0}}}}
+.muted{{{{color:#6b7380;font-size:14px}}}}</style></head><body>
+<h2>{T("Connect HomeAI to your Wi-Fi")}</h2>{{msg}}
+<form method="post"><label>{T("Choose your Wi-Fi")}</label><select name="ssid">{{options}}<option value="">{T("(not listed: type it below ↓)")}</option></select>
+<label>{T("Or type the Wi-Fi name")}</label><input name="ssid_manual" placeholder="{T("for hidden or unlisted networks")}">
+<label>{T("Wi-Fi password")}</label><input name="password" type="password" placeholder="{T("empty for open networks")}">
+<button>{T("Connect")}</button></form>
+<p class="muted">{T("After Connect, this machine closes the “{hotspot}” hotspot and joins your Wi-Fi; your phone drops off the hotspot.")}<br>
+{T("About a minute later: if it worked, your phone gets a push (if ntfy/Bark is set up) and the site is at <b>https://{host}.local</b>;")}
+{T("if the password was wrong, the “{hotspot}” hotspot comes back: join it again and reopen this page to see why.")}</p>
+<p class="muted"><a href="/rescan">{T("Scan Wi-Fi again")}</a></p></body></html>"""
 
 
 class H(BaseHTTPRequestHandler):
@@ -103,10 +142,10 @@ class H(BaseHTTPRequestHandler):
         pass
 
     def page(self):
-        opts = "".join(f'<option value="{html.escape(s)}">{html.escape(s)}(signal {sig}%{", secured" if sec else ", open"})</option>'
+        opts = "".join(f'<option value="{html.escape(s)}">{html.escape(s)} ({T("signal")} {sig}%, {T("secured") if sec else T("open")})</option>'
                        for s, (sig, sec) in STATE["nets"])
         msg = f'<div class="msg">{html.escape(STATE["msg"])}</div>' if STATE["msg"] else ""
-        body = PAGE.format(msg=msg, options=opts, hotspot=html.escape(conf()["hotspot_ssid"]),
+        body = page_html().format(msg=msg, options=opts, hotspot=html.escape(conf()["hotspot_ssid"]),
                            host=html.escape(os.uname().nodename)).encode()
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -116,7 +155,7 @@ class H(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path.startswith("/rescan"):
-            STATE["msg"] = "Scanned again (the hotspot may drop briefly while scanning; rejoin it if so)"
+            STATE["msg"] = T("Scanned again (the hotspot may drop briefly while scanning; rejoin it if so)")
             hotspot_down(); STATE["nets"] = scan(STATE["dev"]) or STATE["nets"]; hotspot_up(STATE["dev"])
             self.send_response(303); self.send_header("Location", "/"); self.end_headers(); return
         self.page()
@@ -127,11 +166,11 @@ class H(BaseHTTPRequestHandler):
         ssid = (form.get("ssid_manual", [""])[0] or form.get("ssid", [""])[0]).strip()
         pw = form.get("password", [""])[0]
         if not ssid:
-            STATE["msg"] = "Choose or type a Wi-Fi name"; return self.page()
+            STATE["msg"] = T("Choose or type a Wi-Fi name"); return self.page()
         body = f"""<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<body style="font:16px sans-serif;max-width:480px;margin:24px auto;padding:0 16px"><h2>Connecting to “{html.escape(ssid)}” …</h2>
-<p>Your phone will drop off this hotspot. In about a minute: on success you get a push; then open <b>https://{html.escape(os.uname().nodename)}.local</b>.
-If it fails, the “{html.escape(conf()['hotspot_ssid'])}” hotspot comes back: join it and reload this page to see why.</p></body>""".encode()
+<body style="font:16px sans-serif;max-width:480px;margin:24px auto;padding:0 16px"><h2>{T("Connecting to “{ssid}” …").format(ssid=html.escape(ssid))}</h2>
+<p>{T("Your phone will drop off this hotspot. In about a minute: on success you get a push; then open <b>https://{host}.local</b>.").format(host=html.escape(os.uname().nodename))}
+{T("If it fails, the “{hotspot}” hotspot comes back: join it and reload this page to see why.").format(hotspot=html.escape(conf()['hotspot_ssid']))}</p></body>""".encode()
         self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
         self.wfile.flush()
@@ -156,8 +195,8 @@ def try_connect(ssid, pw):
         time.sleep(3)
     # failed: delete the bad connection profile, reopen the hotspot
     sh("nmcli", "connection", "delete", ssid)
-    reason = "wrong password" if "secrets" in out.lower() or "password" in out.lower() else (out.splitlines()[-1] if out else "timed out")
-    STATE["msg"] = f"Could not join “{ssid}”: {reason}. Please try again."
+    reason = T("wrong password") if "secrets" in out.lower() or "password" in out.lower() else (out.splitlines()[-1] if out else T("timed out"))
+    STATE["msg"] = T("Could not join “{ssid}”: {reason}. Please try again.").format(ssid=ssid, reason=reason)
     print("NETSETUP|WIFI_FAILED", flush=True)
     hotspot_up(dev)
 
