@@ -1,0 +1,66 @@
+{% extends "base.html" %}{% import "_icons.html" as ui %}{% block title %}{{ c.name if c.id else _(cls.label) }}{% endblock %}
+{% block heading %}<a class="backlink" href="/">{{ ui.icon("back") }}</a>{{ c.name if c.id else _("Add: {x}", x=_(cls.label)) }}{% endblock %}
+{% block sub %}{{ _(cls.description) }}{% endblock %}
+{% block body %}
+{% set ST = {'run': _('Running'), 'off': _('Off'), 'bad': _('Error'), 'ok': _('OK'), 'idle': _('Not run yet')} %}
+{% set STAT = {'new': _('new'), 'updated': _('updated'), 'accounts': _('accounts'), 'chats': _('chats'), 'transactions': _('transactions'), 'folders': _('folders'), 'errors': _('notes'), 'backup_dir': _('backup'), 'host_backup': _('host backup'), 'note': _('note'), 'bills': _('statements')} %}
+<div class="split">
+<div>
+{% if cls.guide %}<div class="callout">{{ _(cls.guide) }}</div>{% endif %}
+{% if ingest_url %}<div class="card"><h3>{{ _("Ingest URL") }}</h3><p class="muted">{{ _("The URL contains the key. Keep it private.") }}</p>
+<div class="copy"><code id="u">{{ ingest_url }}</code><button class="btn sm" type="button" onclick="navigator.clipboard.writeText(document.getElementById('u').textContent);this.textContent='✓'">{{ _("Copy") }}</button></div>
+<details><summary>{{ _("Example request") }}</summary><pre>curl -X POST {{ ingest_url }} -H 'Content-Type: application/json' -d '{
+  "records": [{"source_object_id": "sms-001", "record_type": "sms", "sender": "+1555…",
+               "content": "Text of the message", "source_created_at": "2026-12-05T09:00:00-08:00"}],
+  "transactions": [{"account": "Cash", "external_id": "t-001", "posted": "2026-12-05",
+                    "amount": -12.5, "description": "Lunch"}]
+}'</pre></details></div>{% endif %}
+
+<form method="post" action="/connectors/save" class="card form">
+  <input type="hidden" name="kind" value="{{ c.kind }}">{% if c.id %}<input type="hidden" name="id" value="{{ c.id }}">{% endif %}
+  <h3>{{ _("Settings") }}</h3>
+  <label class="fld"><span>{{ _("Name") }}</span><input name="name" value="{{ c.name if c.id else _(c.name) }}"></label>
+  {% for f in cls.fields %}
+    {% if f.type == 'bool' %}
+    <label class="switch-row"><span><b>{{ _(f.label) }}</b>{% if f.help %}<small>{{ _(f.help) }}</small>{% endif %}</span>
+      <input type="checkbox" class="switch" name="{{ f.key }}" {% if values[f.key] %}checked{% endif %}></label>
+    {% else %}
+    <label class="fld"><span>{{ _(f.label) }}</span>
+      {% if f.type == 'select' %}<select name="{{ f.key }}">{% for v, t in f.options %}<option value="{{ v }}" {% if values[f.key] == v %}selected{% endif %}>{{ _(t) }}</option>{% endfor %}</select>
+      {% elif f.type == 'number' %}<input type="number" name="{{ f.key }}" value="{{ values[f.key] }}">
+      {% elif f.type == 'password' %}<input type="password" name="{{ f.key }}" value="{{ values[f.key] }}" autocomplete="new-password">
+      {% else %}<input name="{{ f.key }}" value="{{ values[f.key] }}">{% endif %}
+      {% if f.help %}<small>{{ _(f.help) }}</small>{% endif %}</label>
+    {% endif %}
+  {% endfor %}
+  {% if cls.default_interval_min %}<label class="fld"><span>{{ _("Run every … minutes") }}</span><input type="number" name="interval_min" value="{{ c.interval_min }}"></label>
+  {% else %}<input type="hidden" name="interval_min" value="0">{% endif %}
+  <label class="switch-row"><span><b>{{ _("Enabled") }}</b><small>{{ _("When on, it runs automatically at the interval above") }}</small></span><input type="checkbox" class="switch" name="enabled" {% if c.enabled %}checked{% endif %}></label>
+  <div class="form-foot"><button class="btn primary">{{ ui.icon("check") }}{{ _("Save") }}</button></div>
+</form>
+</div>
+
+{% if c.id %}<div>
+<div class="card"><h3>{{ _("Actions") }}</h3>
+  {% set st = 'run' if c.running else ('off' if not c.enabled else ('bad' if c.last_error else ('ok' if c.last_ok_at else 'idle'))) %}
+  <p><span class="badge {{ st }}"><i></i>{{ ST[st] }}</span>
+  {% if c.last_ok_at %}<span class="muted">{{ _("Last success {t}", t=c.last_ok_at.astimezone().strftime('%m-%d %H:%M')) }}</span>{% endif %}</p>
+  {% if c.last_error %}<div class="src-err">{{ c.last_error }}</div>{% endif %}
+  <div class="stack">
+    <form method="post" action="/connectors/{{ c.id }}/test"><button class="btn wide">{{ ui.icon("test") }}{{ _("Test connection") }}</button></form>
+    {% if cls.default_interval_min %}
+    <form method="post" action="/connectors/{{ c.id }}/run"><button class="btn wide" {% if c.running %}disabled{% endif %}>{{ ui.icon("play") }}{% if c.running %}{{ _("Running…") }}{% else %}{{ _("Run now") }}{% endif %}</button></form>
+    <form method="post" action="/connectors/{{ c.id }}/reset" onsubmit="return confirm('{{ _('Forget the position? The next run reads the first-run range again (no duplicates).') }}')"><button class="btn wide">{{ ui.icon("refresh") }}{{ _("Read again") }}</button></form>{% endif %}
+    <a class="btn wide" href="/connectors/new?kind={{ c.kind }}">{{ ui.icon("plus") }}{{ _("Add another of this kind") }}</a>
+    <form method="post" action="/connectors/{{ c.id }}/delete" onsubmit="return confirm('{{ _('Delete this data source? Imported data is kept.') }}')"><button class="btn wide danger">{{ ui.icon("trash") }}{{ _("Delete") }}</button></form>
+  </div></div>
+<div class="card"><h3>{{ _("Run history") }}</h3>
+  <ul class="runs">{% for r in runs %}
+    <li><span class="dot {{ 'ok' if r.ok else ('run' if r.ok is none else 'bad') }}"></span>
+      <div><b>{{ r.started_at.astimezone().strftime('%m-%d %H:%M') }}</b> <span class="muted">{{ _('manual') if r.trigger == 'manual' else _('scheduled') }}</span>
+      {% if r.error %}<div class="src-err">{{ r.error[:300] }}</div>
+      {% elif r.stats %}<div class="muted">{% for k, v in r.stats.items() if v not in ([], {}, '') %}{{ STAT.get(k, k) }} {{ v if v is not mapping else v|tojson }}{{ ' · ' if not loop.last }}{% endfor %}</div>{% endif %}</div></li>
+  {% else %}<li class="muted">{{ _("Has not run yet") }}</li>{% endfor %}</ul></div>
+</div>{% endif %}
+</div>
+{% endblock %}

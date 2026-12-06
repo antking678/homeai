@@ -1,0 +1,23 @@
+{
+  "id": "platform-tools",
+  "name": "Platform Tools",
+  "description": "Local data platform: search messages and transactions, record to-dos/events/reminders, push to the phone, remember standing rules.",
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  },
+  "contracts": {
+    "tools": [
+      "records_search",
+      "finance_query",
+      "task_add",
+      "task_list",
+      "task_update",
+      "notify_send",
+      "rule_add",
+      "rule_list",
+      "platform_status"
+    ]
+  }
+}

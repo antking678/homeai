@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% import "_icons.html" as ui %}{% block title %}{{ _("Notifications") }}{% endblock %}
+{% block heading %}{{ _("Notifications") }}{% endblock %}{% block sub %}{{ _("Morning brief, reminders, urgent mail, failing sources … all reach your phone from here") }}{% endblock %}
+{% block body %}
+<section><h2>{{ _("Channels") }}</h2>
+{% if chans %}<div class="cards">{% for c in chans %}
+  <a class="card src" href="/notify/{{ c.id }}">
+    <div class="src-top"><span class="kind k-{{ c.kind }}">{{ ui.icon(ui.KIND_ICON.get(c.kind, 'bell')) }}</span>
+    <span class="badge {{ 'ok' if c.enabled else 'off' }}"><i></i>{{ _('On') if c.enabled else _('Off') }}</span></div>
+    <b class="src-name">{{ c.name }}</b><span class="muted">{{ _(c.label) }}</span>
+    <div class="src-meta">{{ _("Minimum level: {l}", l=_(levels[c.min_level])) }}{% if c.quiet_start is not none and c.quiet_end is not none %} · {{ _("quiet {a}:00–{b}:00", a=c.quiet_start, b=c.quiet_end) }}{% endif %}</div>
+  </a>{% endfor %}</div>
+{% else %}<div class="empty">{{ ui.icon("bell", "ic big") }}<b>{{ _("No channels yet") }}</b><p>{{ _("ntfy works on Android and iPhone; Bark is an iPhone alternative. Setup takes a few minutes.") }}</p></div>{% endif %}
+</section>
+<section><h2>{{ _("Add a channel") }}</h2><div class="cards add">{% for k, cls in kinds.items() %}
+  <div class="card addcard"><span class="kind k-{{ k }}">{{ ui.icon(ui.KIND_ICON.get(k, 'bell')) }}</span>
+  <div><b>{{ _(cls.label) }}</b><p class="muted">{{ _(cls.description) }}</p>
+  <div class="row"><a class="btn primary sm" href="/notify/new?kind={{ k }}">{{ ui.icon("plus") }}{{ _("Add") }}</a><a class="btn ghost sm" href="/help/notify#{{ k }}">{{ _("Help") }}</a></div></div></div>
+{% endfor %}</div></section>
+<section><h2>{{ _("Recent notifications") }}</h2>
+{% if log %}<div class="feed card">{% for n in log %}
+  <div class="item"><span class="lv lv-{{ n.level }}">{{ _(levels.get(n.level, n.level)) }}</span>
+  <div class="item-main"><div class="item-top"><b>{{ n.title }}</b><span class="muted nowrap">{{ n.created_at.astimezone().strftime('%m-%d %H:%M') }}</span></div>
+  {% if n.body %}<div class="clip">{{ n.body }}</div>{% endif %}
+  <div class="muted">{% for r in n.results %}<span class="chip {{ 'okc' if r.ok else ('' if r.skipped else 'badc') }}">{{ r.channel }} {% if r.ok %}✓{% elif r.skipped %}{{ _("skipped: {r}", r=_(r.skipped)) }}{% else %}✗ {{ r.error[:80] }}{% endif %}</span>{% else %}<span class="chip">{{ _("No channel available") }}</span>{% endfor %}
+  <span class="chip">{{ _("from {s}", s=n.source or '—') }}</span></div></div></div>
+{% endfor %}</div>{% else %}<p class="muted">{{ _("Nothing sent yet") }}</p>{% endif %}</section>
+{% endblock %}

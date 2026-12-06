@@ -1,0 +1,80 @@
+# Single entry point. Certificates come from Caddy's own local CA (a LAN has no public domain for a public certificate);
+# browsers warn on the first visit; install the root certificate once from Security on the settings site.
+# Remote access goes through Tailscale: tailscale serve forwards to local port 8081 with a real certificate.
+{
+	admin off
+	local_certs
+	default_sni {$HOMEAI_HOSTNAME}.local
+	on_demand_tls {
+		ask http://platform:8000/tls-ok
+	}
+	servers {
+		trusted_proxies static 127.0.0.1/32
+		protocols h1 h2
+	}
+}
+
+(app) {
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy same-origin
+		-Server
+	}
+	@openclaw path /openclaw /openclaw/*
+	handle @openclaw {
+		route {
+			# 1. ask the settings site first: signed in → pass, otherwise → sign-in page
+			forward_auth platform:8000 {
+				uri /auth/check
+				# the auth request is plain HTTP: don't pass WebSocket upgrade headers
+				header_up -Connection
+				header_up -Upgrade
+				header_up -Sec-WebSocket-Key
+				header_up -Sec-WebSocket-Version
+			}
+			# 2. only accept requests from this site's own pages (no other site can ride on your sign-in)
+			@cross expression `{header.Origin} != "" && {header.Origin} != "https://" + {http.request.hostport}`
+			respond @cross "Cross-site request refused" 403
+			# 3. same-origin requests get one fixed origin that OpenClaw trusts, so new IPs or Tailscale need no config change
+			request_header Origin https://homeai.internal
+			reverse_proxy openclaw:18789
+		}
+	}
+	handle /ca.crt {
+		root * /data/caddy/pki/authorities/local
+		rewrite * /root.crt
+		header Content-Type application/x-x509-ca-cert
+		file_server
+	}
+	handle {
+		reverse_proxy platform:8000
+	}
+}
+
+# LAN http: only the root certificate download; everything else redirects to https
+:80 {
+	handle /ca.crt {
+		root * /data/caddy/pki/authorities/local
+		rewrite * /root.crt
+		header Content-Type application/x-x509-ca-cert
+		file_server
+	}
+	handle {
+		redir https://{host}:{$HTTPS_PORT:443}{uri} 308
+	}
+}
+
+https:// {
+	tls internal {
+		on_demand
+	}
+	import app
+}
+
+# this machine only (Tailscale Serve)
+:8081 {
+	import app
+}

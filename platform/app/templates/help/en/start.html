@@ -1,0 +1,23 @@
+{% extends "help/_layout.html" %}{% block help %}
+<p>HomeAI has two parts:</p>
+<table><tr><th>Address</th><th>What</th><th>For</th></tr>
+<tr><td><code>https://{{ host }}/</code></td><td>Settings and data (this site)</td><td>Connect e-mail, bank and other sources, look at the data, set up the assistant, models and notifications, chat with the assistant</td></tr>
+<tr><td><code>https://{{ host }}/openclaw/</code></td><td>OpenClaw console</td><td>Advanced: agents, channels (Telegram, WhatsApp …), sessions. “Open OpenClaw” at the bottom left; sign in here first.</td></tr></table>
+<h3>First time: in this order</h3>
+<ol>
+<li><b>Pick a model</b>: on <a href="/models">Models</a> paste an API key. OpenRouter is the simplest: one key, many models.</li>
+<li><b>Connect e-mail</b>: Overview → “Personal e-mail (IMAP)”, see <a href="/help/imap_mail">e-mail help</a>. Add each mailbox once.</li>
+<li><b>Connect money</b> (optional): sync banks and cards with <a href="/help/simplefin_bank">SimpleFIN</a>, or <a href="/help/bills">import statement files</a> you download.</li>
+<li>After a few minutes check <a href="/records">Records</a> and <a href="/finance">Money</a>.</li>
+<li><b>Notifications</b>: on <a href="/notify">Notifications</a> add ntfy (Android or iPhone) or Bark (iPhone). The brief and reminders depend on it.</li>
+<li><b>The assistant</b>: on <a href="/assistant">Assistant</a> give it a name and a manner, tell it about yourself, turn on the morning brief. See <a href="/help/assistant">assistant help</a>.</li>
+<li>Then just ask on the <a href="/chat">Chat</a> page: “Which e-mails need a reply this week?”, “How much did we spend on restaurants last month?”, “Remind me tomorrow at 3 about the call”.</li></ol>
+<h3>Principles</h3>
+<ul><li><b>Personal accounts only.</b> Work e-mail and chat belong to your employer; don't connect them to a private box.</li>
+<li>Every connection is <b>read-only</b>: no deleting mail, no marking as read, no payments.</li>
+<li>Passwords and keys stay on this machine and show as •••••• on the pages.</li></ul>
+<h3>When something is wrong</h3>
+<ul><li>Each data source page has a run history with the reason for any failure.</li>
+<li>On the machine, <code>homeai status</code> shows the services and <code>homeai logs</code> the logs.</li>
+<li>With Claude Code installed: open a terminal in the install folder (default <code>~/homeai</code>) and run <code>claude</code>; describe the problem. The CLAUDE.md there explains how the system fits together.</li></ul>
+{% endblock %}

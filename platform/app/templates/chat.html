@@ -1,0 +1,51 @@
+{% extends "base.html" %}{% import "_icons.html" as ui %}{% block title %}{{ _("Chat") }}{% endblock %}
+{% block heading %}{{ a.emoji }} {{ a.name or _("Chat") }}{% endblock %}{% block sub %}{{ _("Ask about your mail, money and schedule, or tell it what to remember") }}{% endblock %}
+{% block actions %}<form method="post" action="/chat/new" class="inline"><button class="btn">{{ ui.icon("plus") }}{{ _("New conversation") }}</button></form>{% endblock %}
+{% block body %}
+{% if no_model %}<div class="card hero"><h3>{{ ui.icon("chip") }} {{ _("First step: pick a model for the assistant") }}</h3>
+  <p><a class="btn primary" href="/models">{{ _("Choose a model") }}</a></p></div>{% endif %}
+<div class="chatwrap">
+<div class="card chatmain">
+  <div class="chat big" id="log">{% for m in msgs %}
+    {% if m.role == 'user' %}<div class="bubble me">{{ m.text }}</div>
+    {% else %}<div class="bubble ai {{ 'err' if m.role == 'error' }}">{{ m.text }}{% if m.seconds is not none %}<small>{{ m.seconds }} s</small>{% endif %}</div>{% endif %}
+  {% else %}<div class="muted center" id="hint">{{ _("Try:") }}<br>
+    {% for s in [_("Remind me tomorrow at 3pm to call Mom"), _("Any important e-mail this week?"), _("How much did we spend this month?"), _("What's on my schedule this week?")] %}
+    <button type="button" class="chipbtn" onclick="say(this.textContent)">{{ s }}</button>{% endfor %}</div>{% endfor %}</div>
+  <form id="f" class="chatin" onsubmit="return send()">
+    <textarea id="t" rows="1" placeholder="{{ _('Message…') }}" autocomplete="off" required></textarea>
+    <button class="btn primary" id="b">{{ ui.icon("send") }}</button></form>
+</div>
+<aside class="card chatlist"><h3>{{ _("Conversations") }}</h3>
+  {% for t in threads %}<a href="/chat?t={{ t.id }}" class="{{ 'on' if cur and cur.id == t.id }}"><span>{{ t.title or '…' }}</span><small class="muted">{{ t.updated_at.astimezone().strftime('%m-%d %H:%M') }}</small></a>
+  {% else %}<p class="muted">{{ _("None yet") }}</p>{% endfor %}
+  {% if cur %}<form method="post" action="/chat/{{ cur.id }}/delete" onsubmit="return confirm('{{ _('Delete this conversation?') }}')"><button class="btn ghost sm danger">{{ ui.icon("trash") }}{{ _("Delete this conversation") }}</button></form>{% endif %}
+  <p class="muted small">{{ _("Everything the assistant does here is the same as on any other channel: same model, rules and tools.") }}</p>
+  <p class="small"><a href="/channels">{{ ui.icon("send") }} {{ _("Also on Telegram, WhatsApp or iMessage") }}</a></p>
+</aside>
+</div>
+<script>
+let thread = {{ cur.id if cur else 0 }};
+const log = document.getElementById('log'), t = document.getElementById('t'), b = document.getElementById('b');
+const THINK = {{ _("Thinking…")|tojson }}, FAIL = {{ _("Could not reach the platform")|tojson }};
+function bubble(cls, text) { const d = document.createElement('div'); d.className = 'bubble ' + cls; d.textContent = text; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; }
+function say(s) { t.value = s; send(); }
+async function send() {
+  const text = t.value.trim(); if (!text || b.disabled) return false;
+  document.getElementById('hint')?.remove();
+  bubble('me', text); t.value = ''; t.style.height = '';
+  const w = bubble('ai wait', THINK); b.disabled = true;
+  try {
+    const r = await fetch('/api/chat/send', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({thread, text})});
+    const j = await r.json();
+    if (j.thread && j.thread !== thread) { thread = j.thread; history.replaceState(null, '', '/chat?t=' + thread); }
+    w.className = 'bubble ai' + (j.ok ? '' : ' err'); w.textContent = j.reply || j.error || FAIL;
+    if (j.seconds !== undefined) { const s = document.createElement('small'); s.textContent = j.seconds + ' s'; w.appendChild(s); }
+  } catch (e) { w.className = 'bubble ai err'; w.textContent = FAIL; }
+  b.disabled = false; log.scrollTop = log.scrollHeight; t.focus(); return false;
+}
+t.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+t.addEventListener('input', () => { t.style.height = ''; t.style.height = Math.min(t.scrollHeight, 160) + 'px'; });
+log.scrollTop = log.scrollHeight; t.focus();
+</script>
+{% endblock %}

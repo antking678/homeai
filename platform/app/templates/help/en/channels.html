@@ -1,0 +1,30 @@
+{% extends "help/_layout.html" %}{% block help %}
+<p>Besides the <a href="/chat">Chat</a> page you can talk to your assistant from Telegram, WhatsApp or iMessage. Set them up on <a href="/channels">Chat apps</a>. Every app reaches the same assistant: same model, rules, memory and tools.</p>
+<p><b>Only you.</b> Each app is set to answer only your own account. Messages from anyone else and from groups are ignored and nobody can change settings from a chat.</p>
+
+<h3 id="telegram">Telegram (easiest)</h3>
+<ol><li>In Telegram, open <b>@BotFather</b> (check the blue tick), send <code>/newbot</code>, give it a name (e.g. “Home Assistant”) and a username ending in <code>bot</code> (e.g. <code>smith_home_bot</code>).</li>
+<li>BotFather replies with a token like <code>123456789:AAH…</code>. Paste it on Chat apps → Telegram → Check.</li>
+<li>Open your new bot in Telegram and send it any message, e.g. “hi”.</li>
+<li>Your name appears on the page within a few seconds: press <b>This is me</b>. The bot answers “Connected”.</li></ol>
+<p>The token is the bot's password: keep it private. If it leaks, send <code>/revoke</code> to @BotFather and set the bot up again with the new token. Other people can find your bot by its username, but it ignores them.</p>
+
+<h3 id="whatsapp">WhatsApp</h3>
+<p>The assistant links to WhatsApp like WhatsApp Web does. Two ways:</p>
+<ul><li><b>Your own number.</b> You chat with the assistant in WhatsApp's “Message yourself” chat (search your own name in a new chat). Nothing else to buy. The linked session can technically see your other chats, but the assistant ignores everything except your self-chat.</li>
+<li><b>A separate number</b> (an old phone with a cheap prepaid SIM or a second-line eSIM, with WhatsApp or WhatsApp Business). You chat with it like with a person. Cleaner, and recommended if you can.</li></ul>
+<ol><li>On Chat apps → WhatsApp choose which, enter <b>your own</b> number with country code, and Save.</li>
+<li>Press <b>Show the QR code</b>. The OpenClaw console opens on its Channels page; on the WhatsApp card start the QR login.</li>
+<li>On the phone with the assistant's WhatsApp (your own phone for option 1): Settings → Linked devices → Link a device, and scan.</li>
+<li>Chat apps shows “Connected” when done. Send a message to try it.</li></ol>
+<p>WhatsApp signs out linked devices that stay offline for about two weeks; if that happens, scan again. Using WhatsApp this way isn't an official WhatsApp feature: keep it to your own personal use.</p>
+
+<h3 id="imessage">iMessage</h3>
+<p>Apple has no iMessage for Linux, so this needs a <b>Mac that stays on</b> (an old Mac mini is perfect), signed in to Messages with an <b>Apple ID of its own</b>. You text that Apple ID from your iPhone like a person.</p>
+<ol><li>On the Mac: create or use a spare Apple ID, sign in to <b>Messages</b>, and in System Settings → General → Sharing turn on <b>Remote Login</b>; in its ⓘ tick “Allow full disk access for remote users”. Also stop the Mac from sleeping (System Settings → Energy).</li>
+<li>On Chat apps → iMessage press <b>Create the Mac setup command</b>, copy it, and run it in Terminal on the Mac. It installs the free <code>imsg</code> tool (via Homebrew) and lets this machine's key run <b>only</b> <code>imsg</code> on the Mac, nothing else. At the end it prints the Mac's user name and IP address.</li>
+<li>Back on Chat apps enter that IP address, the Mac user name, and the phone number or e-mail <b>you</b> text from. Save.</li>
+<li>Text the Mac's Apple ID from your iPhone.</li></ol>
+<p>Give the Mac a fixed IP (a DHCP reservation in your router) or use its Tailscale address (100.x.x.x). <code>.local</code> names don't work from inside this machine's containers.</p>
+<p><b>If replies don't arrive</b> and the status says “Not authorized to send Apple events”: macOS hasn't allowed sending from a remote login. Sign in on the Mac itself, open Terminal and run <code>imsg send YOUR-NUMBER "test"</code> once, allow the prompts, and check System Settings → Privacy &amp; Security → Automation. If it still fails, this Mac's macOS version doesn't allow sending over SSH; Telegram or WhatsApp are the dependable choice.</p>
+{% endblock %}

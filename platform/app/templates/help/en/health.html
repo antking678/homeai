@@ -1,0 +1,22 @@
+{% extends "help/_layout.html" %}{% block help %}
+<p>HomeAI looks after itself. Every 5 minutes this machine checks Docker, every service, the disk, memory, backups, the assistant, chat apps and data sources. The <a href="/health">Health</a> page shows the result; problems also appear on the Overview and in the morning brief.</p>
+
+<h3>Three levels of help</h3>
+<ol><li><b>Fixed on the spot.</b> A stopped service is started, a stuck one restarted, Docker's caches cleared when the disk is nearly full. At most 3 times per problem in 6 hours, so it never loops.</li>
+<li><b>Told to you.</b> When something stays broken, a notification goes to your phone (set up <a href="/notify">Notifications</a> first), and again when it's OK.</li>
+<li><b>The maintenance AI (optional).</b> Problems that don't clear up within 10 minutes go to Claude Code on this machine. It investigates like an on-call engineer, backs up before changing anything, fixes what it safely can and reports: <i>fixed</i>, <i>failed</i>, or <i>needs you</i> (a password, a QR scan, hardware, a decision about your data).</li></ol>
+
+<h3 id="maintainer">Turning on the maintenance AI</h3>
+<p>On this machine (keyboard or SSH):</p>
+<pre>curl -fsSL https://claude.ai/install.sh | bash     # install Claude Code
+claude                                             # sign in once, then type /exit
+homeai maintainer on</pre>
+<p>It needs a Claude subscription or an Anthropic API key, and each run costs a little. It has full access to the HomeAI folder and Docker on this machine and follows the house rules in <code>CLAUDE.md</code>. Turn it off any time with <code>homeai maintainer off</code>; <code>homeai maintainer run</code> runs it now.</p>
+<p>Its rules: one attempt at a time; if it fails, it tries again after 6 hours; after “needs you” it stays quiet for 24 hours; and a problem it has fixed 3 times in a day goes to you instead, because it needs a real fix.</p>
+
+<h3>On this machine</h3>
+<pre>homeai health            # run the check now and show it
+homeai stop / start      # stopped on purpose: the check won't restart it until homeai start
+homeai maintainer        # is the maintenance AI on, and its last run</pre>
+<p>Logs of the maintenance AI are in <code>data/status/maintainer-logs/</code>; automatic fixes in <code>data/status/autofix.log</code>.</p>
+{% endblock %}

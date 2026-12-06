@@ -1,0 +1,14 @@
+{% extends "help/_layout.html" %}{% block help %}
+<p>通用接入接口给别的程序一个“投递地址”，任何能发 HTTP 请求的东西都能把数据推进来，比如：手机快捷指令转发短信、自己写的小脚本、n8n、导出的银行 CSV。</p>
+<h3>步骤</h3>
+<ol><li>「连接」→「＋ 通用接入接口」，<b>来源名称</b>填一个英文短名（如 <code>sms</code>、<code>notes</code>、<code>bank-csv</code>），勾选启用，保存。</li>
+<li>页面上会出现<b>接入地址</b>，地址里带有密钥，不要外传。不同用途建议各建一个，互不影响，可以单独停用。</li>
+<li>按页面上「写入格式」的例子发送 JSON。</li></ol>
+<h3>格式要点</h3>
+<ul><li><code>records</code>：信息类数据。<code>source_object_id</code> 必填，同一个编号再发一次会覆盖（不会重复）。</li>
+<li><code>transactions</code>：流水类数据。<code>account</code>（账户名）和 <code>external_id</code>（交易编号）必填，支出写负数。</li>
+<li>时间用 ISO 格式，如 <code>2026-12-05T09:00:00-08:00</code>。</li></ul>
+<h3>例子：iPhone 快捷指令转发短信</h3>
+<ol><li>快捷指令 → 自动化 → 收到信息时 → 运行。</li>
+<li>添加「获取 URL 内容」动作：方法 POST，URL 填接入地址，请求体选 JSON，加一个 <code>records</code> 数组（里面放发件人、内容、时间、编号）。</li></ol>
+{% endblock %}

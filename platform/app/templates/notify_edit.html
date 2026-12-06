@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% import "_icons.html" as ui %}{% block title %}{{ c.name }}{% endblock %}
+{% block heading %}<a class="backlink" href="/notify">{{ ui.icon("back") }}</a>{{ c.name if c.id else _("Add: {x}", x=_(cls.label)) }}{% endblock %}
+{% block sub %}{{ _(cls.description) }}{% endblock %}
+{% block body %}
+<div class="split"><div>
+<form method="post" action="/notify/save" class="card form">
+  <input type="hidden" name="kind" value="{{ c.kind }}">{% if c.id %}<input type="hidden" name="id" value="{{ c.id }}">{% endif %}
+  <h3>{{ _("Settings") }}</h3>
+  <label class="fld"><span>{{ _("Name (e.g. “My phone”)") }}</span><input name="name" value="{{ c.name }}"></label>
+  {% for f in cls.fields %}{% if f.type == 'bool' %}
+    <label class="switch-row"><span><b>{{ _(f.label) }}</b>{% if f.help %}<small>{{ _(f.help) }}</small>{% endif %}</span><input type="checkbox" class="switch" name="{{ f.key }}" {% if values[f.key] %}checked{% endif %}></label>
+  {% else %}<label class="fld"><span>{{ _(f.label) }}</span>
+    <input type="{{ 'password' if f.type == 'password' else 'text' }}" name="{{ f.key }}" value="{{ values[f.key] }}" autocomplete="new-password">
+    {% if f.help %}<small>{{ _(f.help) }}</small>{% endif %}</label>{% endif %}{% endfor %}
+  <h3>{{ _("When to send") }}</h3>
+  <label class="fld"><span>{{ _("Minimum level") }}</span><select name="min_level">{% for k, n in levels.items() %}<option value="{{ k }}" {% if c.min_level == k %}selected{% endif %}>{{ _(n) }}{{ _(" (everything)") if k == 'info' else (_(" and up") if k == 'important' else _(" (urgent only)")) }}</option>{% endfor %}</select></label>
+  <label class="fld"><span>{{ _("Quiet hours (24-hour clock, empty = none; only Urgent gets through)") }}</span>
+    <span class="row"><input name="quiet_start" value="{{ c.quiet_start if c.quiet_start is not none else '' }}" placeholder="22" class="short"> {{ _("to") }}
+    <input name="quiet_end" value="{{ c.quiet_end if c.quiet_end is not none else '' }}" placeholder="7" class="short"></span></label>
+  <label class="switch-row"><span><b>{{ _("Enabled") }}</b></span><input type="checkbox" class="switch" name="enabled" {% if c.enabled %}checked{% endif %}></label>
+  <div class="form-foot"><button class="btn primary">{{ ui.icon("check") }}{{ _("Save") }}</button></div>
+</form></div>
+{% if c.id %}<div><div class="card"><h3>{{ _("Actions") }}</h3><div class="stack">
+  <form method="post" action="/notify/{{ c.id }}/test"><button class="btn wide">{{ ui.icon("test") }}{{ _("Send test") }}</button></form>
+  <form method="post" action="/notify/{{ c.id }}/delete" onsubmit="return confirm('{{ _('Delete this channel?') }}')"><button class="btn wide danger">{{ ui.icon("trash") }}{{ _("Delete") }}</button></form>
+</div></div></div>{% endif %}
+</div>{% endblock %}

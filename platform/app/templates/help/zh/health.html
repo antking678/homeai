@@ -1,0 +1,22 @@
+{% extends "help/_layout.html" %}{% block help %}
+<p>HomeAI 会自己照看自己。这台机器每 5 分钟检查一次 Docker、每个服务、磁盘、内存、备份、助理、聊天应用和数据源。结果在<a href="/health">体检</a>页；有问题也会显示在概览页和晨报里。</p>
+
+<h3>三层兜底</h3>
+<ol><li><b>当场修好。</b>停了的服务会被启动，卡住的会重启，磁盘快满时清理 Docker 缓存。同一个问题 6 小时内最多自动修 3 次，不会死循环。</li>
+<li><b>告诉你。</b>一直没好的问题会推送到手机（先在<a href="/notify">推送</a>页设置好），恢复了也会告诉你。</li>
+<li><b>维护 AI（可选）。</b>10 分钟内没自己恢复的问题，交给这台机器上的 Claude Code。它像值班工程师一样排查，改动前先备份，能安全修的就修，然后汇报：<i>已修好</i>、<i>没修好</i>或<i>需要你处理</i>（密码、扫码、硬件、涉及你数据的决定）。</li></ol>
+
+<h3 id="maintainer">开启维护 AI</h3>
+<p>在这台机器上（键盘前或 SSH）：</p>
+<pre>curl -fsSL https://claude.ai/install.sh | bash     # 安装 Claude Code
+claude                                             # 登录一次，然后输入 /exit
+homeai maintainer on</pre>
+<p>需要 Claude 订阅或 Anthropic API Key，每次运行会花一点钱。它对这台机器上的 HomeAI 文件夹和 Docker 有完整权限，遵守 <code>CLAUDE.md</code> 里的规矩。随时可以用 <code>homeai maintainer off</code> 关掉；<code>homeai maintainer run</code> 立即运行一次。</p>
+<p>它的规矩：同一时间只处理一次；没修好 6 小时后再试；报告「需要你处理」后 24 小时内不再碰；一天内修好 3 次又坏的问题直接交给你，因为需要真正的修复。</p>
+
+<h3>在这台机器上</h3>
+<pre>homeai health            # 立即体检并显示结果
+homeai stop / start      # 主动停掉的：体检不会去启动它，直到 homeai start
+homeai maintainer        # 维护 AI 是否开启、上次运行情况</pre>
+<p>维护 AI 的日志在 <code>data/status/maintainer-logs/</code>；自动修复记录在 <code>data/status/autofix.log</code>。</p>
+{% endblock %}

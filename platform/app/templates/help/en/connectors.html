@@ -1,0 +1,17 @@
+{% extends "help/_layout.html" %}{% block help %}
+<p>The Overview page lists every data source and its state.</p>
+<h3>States</h3>
+<table><tr><td><span class="tag ok">OK</span></td><td>The last run worked</td></tr>
+<tr><td><span class="tag bad">Error</span></td><td>The last run failed; the red text says why. Open it to see the run history.</td></tr>
+<tr><td><span class="tag run">Running</span></td><td>Fetching now (the first run can take minutes)</td></tr>
+<tr><td><span class="tag off">Off</span></td><td>“Enabled” is not ticked; it won't run on its own</td></tr></table>
+<h3>Adding a source</h3>
+<ol><li>Under “Add a data source”, choose a card. You can add each kind <b>several times</b> (three mailboxes = three times).</li>
+<li>Fill in the form and <b>Save</b>.</li>
+<li>Press <b>Test connection</b> and check it says connected.</li>
+<li>Tick <b>Enabled</b> and save again; from then on it runs at its interval. <b>Run now</b> runs it immediately.</li></ol>
+<h3>Other buttons</h3>
+<ul><li><b>Read again</b>: forget the position and re-read the first-run range. Nothing is duplicated.</li>
+<li><b>Delete</b>: removes the settings only; imported data stays.</li>
+<li><b>Add another of this kind</b>: e.g. a second mailbox.</li></ul>
+{% endblock %}

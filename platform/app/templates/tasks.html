@@ -1,0 +1,62 @@
+{% extends "base.html" %}{% import "_icons.html" as ui %}{% block title %}{{ _("Tasks") }}{% endblock %}
+{% block heading %}{{ _("Tasks") }}{% endblock %}{% block sub %}{{ _("To-dos, events, reminders and things you're waiting on. Telling the assistant “remind me tomorrow at 3 …” lands here too.") }}{% endblock %}
+{% block body %}
+<div class="tabs">{% for k, (label, _w) in views.items() %}
+  <a href="/tasks?view={{ k }}" class="{{ 'on' if view == k }}">{{ _(label) }}{% if counts[k] and k != 'done' %}<span class="cnt">{{ counts[k] }}</span>{% endif %}</a>{% endfor %}
+</div>
+<div class="split">
+<div>
+{% if rows %}<div class="feed card">{% for t in rows %}
+  {% set when = t.start_at or t.due_at or t.remind_at %}
+  <div class="item task {{ 'past' if t.status in ('done','cancelled') }}">
+    {% if t.status in ('open','waiting') %}
+    <form method="post" action="/tasks/{{ t.id }}/status"><input type="hidden" name="status" value="done"><input type="hidden" name="view" value="{{ view }}">
+      <button class="tick" title="{{ _('Mark done') }}">{{ ui.icon("check") }}</button></form>
+    {% else %}<span class="tick done">{{ ui.icon("check") }}</span>{% endif %}
+    <div class="item-main">
+      <div class="item-top"><b>{{ t.title }}</b><span class="muted nowrap">#{{ t.id }}</span></div>
+      <div class="muted">
+        {% if when %}<span class="chip {{ 'warn' if t.status == 'open' and when < now }}">{{ ui.icon("clock", "ic xs") }}{{ when.astimezone().strftime('%m-%d %a %H:%M') }}{% if t.due_at and not t.start_at %} {{ _("due") }}{% endif %}</span>{% endif %}
+        <span class="chip">{{ _(KINDS[t.kind]) }}</span>
+        {% if t.role == 'observe' %}<span class="chip">{{ _("Waiting on others") }}</span>{% endif %}
+        {% if t.priority in ('high','urgent') %}<span class="chip badc">{{ _(PRIORITY[t.priority]) }}</span>{% endif %}
+        {% if t.remind_at and t.status == 'open' %}<span class="chip">⏰ {{ t.remind_at.astimezone().strftime('%m-%d %H:%M') }}{% if t.repeat %} · {{ _(REPEAT[t.repeat]) }}{% endif %}</span>{% endif %}
+        {% if t.created_by == 'assistant' %}<span class="chip">{{ _("by the assistant") }}</span>{% endif %}
+        {% if t.status in ('done','cancelled') %}<span class="chip">{{ _(STATUS[t.status]) }} {{ t.done_at.astimezone().strftime('%m-%d') if t.done_at }}</span>{% endif %}
+      </div>
+      {% if t.notes %}<div class="clip">{{ t.notes }}</div>{% endif %}
+      {% if t.progress %}<div class="muted small">{{ _("Latest:") }} {{ _(t.progress[-1].text) }}</div>{% endif %}
+    </div>
+    <div class="item-act">
+      <a class="btn ghost sm" href="/tasks?view={{ view }}&edit={{ t.id }}#form">{{ _("Edit") }}</a>
+      {% if t.status in ('open','waiting') %}
+      <form method="post" action="/tasks/{{ t.id }}/status"><input type="hidden" name="status" value="cancelled"><input type="hidden" name="view" value="{{ view }}"><button class="btn ghost sm">{{ _("Cancel") }}</button></form>
+      {% else %}
+      <form method="post" action="/tasks/{{ t.id }}/status"><input type="hidden" name="status" value="open"><input type="hidden" name="view" value="{{ view }}"><button class="btn ghost sm">{{ _("Reopen") }}</button></form>
+      <form method="post" action="/tasks/{{ t.id }}/delete" onsubmit="return confirm('{{ _('Delete this item for good?') }}')"><input type="hidden" name="view" value="{{ view }}"><button class="btn ghost sm danger">{{ _("Delete") }}</button></form>
+      {% endif %}
+    </div>
+  </div>{% endfor %}</div>
+{% else %}<div class="empty">{{ ui.icon("check", "ic big") }}<b>{{ _("Nothing here") }}</b><p>{{ _("Add one on the right, or just tell the assistant.") }}</p></div>{% endif %}
+</div>
+
+<form method="post" action="/tasks/save" class="card form" id="form">
+  <h3>{{ _("Edit #{id}", id=cur.id) if cur else _("Add one") }}</h3>
+  {% if cur %}<input type="hidden" name="id" value="{{ cur.id }}">{% endif %}<input type="hidden" name="view" value="{{ view }}">
+  <label class="fld"><span>{{ _("What") }}</span><input name="title" required value="{{ cur.title if cur }}" placeholder="{{ _('e.g. Take Emma to the dentist') }}"></label>
+  <label class="fld"><span>{{ _("Kind") }}</span><select name="kind" id="kind">{% for k, n in KINDS.items() %}<option value="{{ k }}" {% if (cur.kind if cur else ('event' if view == 'event' else ('reminder' if view == 'reminder' else 'todo'))) == k %}selected{% endif %}>{{ _(n) }}</option>{% endfor %}</select>
+    <small>{{ _("Event = a set time to be somewhere; To-do = to do, no set time; Reminder = just a ping; Follow-up = keep an eye on progress") }}</small></label>
+  <label class="fld"><span>{{ _("Starts (events)") }}</span><input type="datetime-local" name="start_at" value="{{ local(cur.start_at) if cur }}"></label>
+  <label class="fld"><span>{{ _("Due (to-dos, optional)") }}</span><input type="datetime-local" name="due_at" value="{{ local(cur.due_at) if cur }}"></label>
+  <label class="fld"><span>{{ _("Remind me at (push to phone)") }}</span><input type="datetime-local" name="remind_at" value="{{ local(cur.remind_at) if cur }}">
+    <select name="repeat" class="mt">{% for k, n in REPEAT.items() %}<option value="{{ k }}" {% if cur and cur.repeat == k %}selected{% endif %}>{{ _(n) }}</option>{% endfor %}</select></label>
+  <div class="row2">
+    <label class="fld"><span>{{ _("Whose move") }}</span><select name="role">{% for k, n in ROLES.items() %}<option value="{{ k }}" {% if (cur.role if cur else ('observe' if view == 'waiting' else 'act')) == k %}selected{% endif %}>{{ _(n) }}</option>{% endfor %}</select></label>
+    <label class="fld"><span>{{ _("Priority") }}</span><select name="priority">{% for k, n in PRIORITY.items() %}<option value="{{ k }}" {% if (cur.priority if cur else 'normal') == k %}selected{% endif %}>{{ _(n) }}</option>{% endfor %}</select></label>
+  </div>
+  <label class="fld"><span>{{ _("Notes") }}</span><input name="notes" value="{{ cur.notes if cur }}"></label>
+  <div class="form-foot row"><button class="btn primary">{{ ui.icon("check") }}{{ _("Save") if cur else _("Add") }}</button>{% if cur %}<a class="btn ghost" href="/tasks?view={{ view }}">{{ _("Cancel editing") }}</a>{% endif %}</div>
+  {% if cur and cur.progress %}<h3>{{ _("Progress") }}</h3><ul class="runs">{% for p in cur.progress|reverse %}<li><span class="dot"></span><div><span class="muted">{{ p.at or '' }} {{ {'assistant': _('assistant'), 'page': _('settings page'), 'system': _('system')}.get(p.by, p.by) }}</span><div>{{ _(p.text) }}</div></div></li>{% endfor %}</ul>{% endif %}
+</form>
+</div>
+{% endblock %}

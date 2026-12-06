@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+data/
+backups/
+network-card.txt
+__pycache__/
+*.pyc
+.DS_Store

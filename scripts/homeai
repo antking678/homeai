@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# homeai: management commands for HomeAI. The installer links it to /usr/local/bin/homeai.
+set -euo pipefail
+self=$(readlink -f "$0"); ROOT=$(cd "$(dirname "$self")/.." && pwd); cd "$ROOT"
+env_get() { grep "^$1=" .env 2>/dev/null | cut -d= -f2- || true; }
+dc() { docker compose "$@"; }
+ips() { ip -4 -o addr show scope global 2>/dev/null | awk '$2 !~ /^(docker|br-|veth|tailscale|virbr)/ {split($4,a,"/"); print a[1]}' | head -3; }
+urls() {
+  local h p; h=$(env_get HOMEAI_HOSTNAME); h=${h:-$(hostname -s)}; p=$(env_get HTTPS_PORT); p=${p:-443}; [ "$p" = 443 ] && p="" || p=":$p"
+  echo "  https://$h.local$p"
+  for ip in $(ips); do echo "  https://$ip$p"; done
+  local ts; ts=$(env_get TAILSCALE_NAME); [ -n "$ts" ] && echo "  https://$ts   (Tailscale, away from home)"
+  return 0
+}
+
+case "${1:-help}" in
+  status)
+    dc ps --format 'table {{.Service}}\t{{.State}}\t{{.Status}}'
+    echo; echo "Settings site:"; urls
+    [ -f data/status/backup.json ] && echo && echo "Last backup: $(cat data/status/backup.json)" ;;
+  start)   rm -f data/status/paused; dc up -d ;;
+  stop)    mkdir -p data/status; touch data/status/paused; dc stop
+           echo "Stopped. The health check won't start it again until: homeai start" ;;
+  health)  python3 scripts/health.py -v ;;
+  fix-report)
+    k="${2:?usage: homeai fix-report <key> fixed|failed|escalated \"what\"}"; st="${3:?status}"; txt="${4:-}"
+    case "$st" in fixed|failed|escalated) ;; *) echo "status must be fixed, failed or escalated"; exit 1 ;; esac
+    mkdir -p data/status
+    K="$k" S="$st" T="$txt" python3 -c 'import json,os,datetime;print(json.dumps({"at":datetime.datetime.now().astimezone().isoformat(timespec="seconds"),"key":os.environ["K"],"status":os.environ["S"],"text":os.environ["T"]}))' >> data/status/fixes.jsonl
+    echo "recorded: $k $st" ;;
+  maintainer)
+    case "${2:-status}" in
+      on)  grep -q '^HOMEAI_MAINTAINER=' .env && sed -i 's/^HOMEAI_MAINTAINER=.*/HOMEAI_MAINTAINER=1/' .env || echo 'HOMEAI_MAINTAINER=1' >> .env
+           command -v claude >/dev/null || [ -x "$HOME/.local/bin/claude" ] || echo "Note: install Claude Code first: curl -fsSL https://claude.ai/install.sh | bash, then run claude once to sign in."
+           python3 scripts/health.py >/dev/null 2>&1 || true; echo "Maintenance AI on." ;;
+      off) sed -i 's/^HOMEAI_MAINTAINER=.*/HOMEAI_MAINTAINER=/' .env; python3 scripts/health.py >/dev/null 2>&1 || true; echo "Maintenance AI off." ;;
+      run) python3 scripts/maintain.py --now ;;
+      *)   [ "$(env_get HOMEAI_MAINTAINER)" = 1 ] && echo "Maintenance AI: on" || echo "Maintenance AI: off (homeai maintainer on)"
+           cat data/status/maintainer.json 2>/dev/null; echo ;;
+    esac ;;
+  restart) dc restart ${2:-} ;;
+  logs)    dc logs --tail 200 -f ${2:-} ;;
+  url|urls) urls ;;
+  setup-code)
+    code=$(dc exec -T platform python -c "from app import auth; print('' if auth.is_setup() else auth.setup_code())" 2>/dev/null || true)
+    if [ -z "$code" ]; then echo "The password is already set. Forgot it? Run: homeai reset-password"; else echo "Setup code: $code"; echo "Open any of these addresses and set the admin password:"; urls; fi ;;
+  reset-password)
+    read -rp "This clears the admin password (data is untouched); you then set a new one with a new setup code. Continue? [y/N] " a </dev/tty
+    [ "${a,,}" = y ] || exit 1
+    code=$(dc exec -T platform python - <<'PY'
+import secrets
+from app.db import q, Jsonb
+alpha = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+c = "".join(secrets.choice(alpha) for _ in range(4)) + "-" + "".join(secrets.choice(alpha) for _ in range(4))
+q("DELETE FROM settings WHERE key='admin_auth'")
+q("INSERT INTO settings(key, value) VALUES ('setup_code', %s) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value", (Jsonb(c),))
+q("INSERT INTO audit_log(ip, action, detail) VALUES (NULL, 'password_reset', 'homeai reset-password on this machine')")
+print(c)
+PY
+)
+    echo "Password cleared. New setup code: $code"; echo "Open the site to set a new password:"; urls ;;
+  local-models)
+    case "${2:-}" in
+      on)  sed -i 's/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=local/' .env; dc up -d ollama
+           echo "Local models on. Download one on the Models page, or run: homeai pull <model>" ;;
+      off) dc stop ollama >/dev/null 2>&1 || true; sed -i 's/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=/' .env
+           echo "Local models off (downloaded files stay in data/ollama; delete them to free space). Make sure the primary model on the Models page is not a local one." ;;
+      *)   if [ "$(env_get COMPOSE_PROFILES)" = local ]; then echo "Local models: on"; dc exec -T ollama ollama list 2>/dev/null || true; else echo "Local models: off (turn on with homeai local-models on)"; fi ;;
+    esac ;;
+  pull)
+    m="${2:?usage: homeai pull <model>, e.g. qwen3:8b}"
+    [ "$(env_get COMPOSE_PROFILES)" = local ] || { echo "Local models are off; first run: homeai local-models on"; exit 1; }
+    t=""; [ -t 0 ] && [ -t 1 ] || t=-T; dc exec $t ollama ollama pull "$m"
+    dc exec -T -e M="$m" platform python -c "import os; from app import models as M; m=os.environ['M']; M.register_local(m); print('Added to the model list' + (', and set as primary' if M.set_primary_if_empty('ollama/'+m) else ''))" ;;
+  backup)  ./scripts/backup.sh ;;
+  restore) shift; ./scripts/restore.sh "$@" ;;
+  backup-key)
+    echo "Backup key: $(env_get BACKUP_KEY)"
+    echo "Keep a copy off this machine (paper, a password manager). If the machine dies, only this key opens the backups." ;;
+  update)
+    echo "· backing up first"; ./scripts/backup.sh || { echo "Backup before the update failed; nothing was changed"; exit 1; }
+    echo "· fetching the new version"; git pull --ff-only
+    ./scripts/init-env.sh >/dev/null
+    sed -i "s/^OPENCLAW_VERSION=.*/OPENCLAW_VERSION=$(cat VERSIONS/openclaw)/" .env
+    dc pull --ignore-buildable && dc build platform
+    ./scripts/openclaw-configure.sh
+    dc up -d --remove-orphans
+    [ -f /etc/systemd/system/homeai-health.timer ] || { echo "· adding the health check timers"; sudo ./scripts/install-timers.sh "$USER" "$ROOT" "$HOME"; }
+    echo "Updated to $(cat VERSION)" ;;
+  version) echo "homeai $(cat VERSION) · OpenClaw $(env_get OPENCLAW_VERSION)" ;;
+  uninstall)
+    echo "Stops and removes the containers (data stays in $ROOT/data, backups in $(env_get BACKUP_DIR)):"
+    read -rp "Continue? [y/N] " a </dev/tty; [ "${a,,}" = y ] || exit 1
+    dc down; echo "Stopped. To remove everything, delete the $ROOT folder." ;;
+  *)
+    cat <<'EOF'
+usage: homeai <command>
+  status          are the services running; site address; last backup
+  url             show the site address
+  setup-code      show the setup code for the first password
+  reset-password  forgot the password: clear it and get a new setup code
+  start | stop | restart [service] | logs [service]
+  health          run the health check now and show the result
+  maintainer [on|off|run]  the maintenance AI (Claude Code on this machine fixes problems)
+  local-models [on|off]  turn local models (Ollama, needs a graphics card) on or off
+  pull <model>    download a local model, e.g. qwen3:8b
+  backup          make an encrypted backup now
+  restore <file>  restore from a backup
+  backup-key      show the backup key (keep a copy elsewhere)
+  update          update to the latest version (backs up first)
+  version         show the version
+  uninstall       stop and remove the containers (data is kept)
+EOF
+    ;;
+esac

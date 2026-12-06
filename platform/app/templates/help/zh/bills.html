@@ -1,0 +1,31 @@
+{% extends "help/_layout.html" %}{% block help %}
+<p>美国的银行和信用卡网站都能下载交易记录。把下载的文件传到「<a href="/bills">流水 → 导入账单</a>」，平台会把交易加进来，已经有的自动跳过。</p>
+<h3>选哪种格式</h3>
+<table><tr><th>格式</th><th>网站上一般叫</th><th></th></tr>
+<tr><td><b>OFX / QFX / QBO</b></td><td>“Quicken”、“Microsoft Money”、“QuickBooks / Web Connect”</td><td><b>最好。</b>文件里有账户号，每笔交易有唯一编号，还带余额。</td></tr>
+<tr><td><b>CSV</b></td><td>“Spreadsheet”、“Excel”、“Comma delimited”</td><td>也行。文件里没有账户信息，导入时要选是哪个账户（或起个名字）。</td></tr></table>
+<h3>在哪里下载（菜单会变，找 Download / Export）</h3>
+<table>
+<tr><td>Chase</td><td>账户 → 交易列表上方的下载图标 → 选文件类型和日期</td></tr>
+<tr><td>American Express</td><td>Statements &amp; Activity → Download → CSV 或 Quicken (QFX)</td></tr>
+<tr><td>Bank of America</td><td>账户 → 交易列表上方 Download → 选文件类型</td></tr>
+<tr><td>Wells Fargo</td><td>Account activity → Download Account Activity → Quicken 或 Comma Delimited</td></tr>
+<tr><td>Capital One</td><td>账户 → View more transactions → Download Transactions</td></tr>
+<tr><td>Citi</td><td>账户 → 交易上方 Download → 选类型和日期</td></tr>
+<tr><td>Discover</td><td>Activity &amp; Statements → Download → CSV 或 Quicken</td></tr>
+<tr><td>信用社和其他银行</td><td>一般在账户历史页上有 Export 或 Download</td></tr></table>
+<h3>每月怎么做</h3>
+<ol><li>每月初，每个账户下载上个月的（或最近 90 天，重叠的会自动跳过）。</li>
+<li>逐个上传。CSV 选和上次同一个账户。</li>
+<li>可以在「<a href="/rules">规矩</a>」页加一条：「每月 2 号提醒我下载银行账单」。</li></ol>
+<div class="note">邮件附件里的账单文件会被邮箱连接自动收下：OFX/QFX 直接导入，CSV 在导入页等你选账户。</div>
+<h3>怎么算账</h3>
+<ul><li>支出是负数，收入是正数。有些信用卡（Amex、Discover 等）导出的消费是正数，平台认得这些文件会自动反过来。如果某个文件正负反了，选「这个文件里消费是正数」再导入一次：同样的交易会被改正，不会重复。</li>
+<li><b>转账（不计收支）</b>：信用卡还款（“PAYMENT THANK YOU”、“CHASE CREDIT CRD AUTOPAY” 等）和自己账户之间转钱，不算收入也不算支出，还信用卡不会被算成两次消费。</li>
+<li><b>退款</b>：退货、退款抵减支出。</li>
+<li>去重：OFX 编号或银行的参考号；没有的话按日期 + 金额 + 说明（同一天两杯一样的咖啡也会算两笔）。</li></ul>
+<h3>也可以自动同步</h3>
+<p><a href="/help/simplefin_bank">SimpleFIN</a> 能自动同步大多数美国、加拿大银行。同一个账户只用一种方式，别又同步又导入。</p>
+<h3>支付宝和微信支付</h3>
+<p>它们「用于个人对账」的导出（支付宝 CSV、微信支付 xlsx，一般在带密码的压缩包里）也能认：上传压缩包并填解压密码。余额提现、充值、还款算转账；用银行卡付的钱如果银行流水里也有一笔，只算一次。</p>
+{% endblock %}

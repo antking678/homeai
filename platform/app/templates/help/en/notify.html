@@ -1,0 +1,26 @@
+{% extends "help/_layout.html" %}{% block help %}
+<p>The platform pushes what needs your attention to your phone: the morning brief, reminders, urgent mail, failing sources. Add channels on <a href="/notify">Notifications</a>, as many as you like.</p>
+<h3>Levels</h3>
+<table><tr><td><b>Normal</b></td><td>Ordinary notification</td></tr>
+<tr><td><b>Important</b></td><td>Time-sensitive: gets through iPhone Focus modes</td></tr>
+<tr><td><b>Urgent</b></td><td>Sent even during quiet hours; with Bark it can ring through silent mode</td></tr></table>
+<p>Each channel has a <b>minimum level</b> (e.g. the tablet only gets Important and up) and <b>quiet hours</b> (e.g. 22 to 7, only Urgent gets through).</p>
+
+<h3 id="ntfy">ntfy (Android, iPhone, desktop)</h3>
+<ol><li>Install <b>ntfy</b> from Google Play, F-Droid or the App Store.</li>
+<li>Make up a topic name nobody can guess, e.g. <code>homeai-k3x9q7mz</code>. On the public server anyone who knows the name can read it, so make it long and random.</li>
+<li>In the app tap “+” and subscribe to that topic (default server ntfy.sh).</li>
+<li>Here: Notifications → “ntfy” → the same topic → Save → Send test.</li></ol>
+
+<h3 id="bark">Bark (iPhone / iPad)</h3>
+<ol><li>Install <b>Bark</b> from the App Store (free) and allow notifications.</li>
+<li>Its home screen shows an address like <code>https://api.day.app/AbCdEf123456/</code>. Copy it. <b>It's this phone's private inbox address.</b></li>
+<li>Here: Notifications → “Bark” → paste it → Save → Send test.</li></ol>
+<p><b>Encryption (recommended):</b> in Bark → Settings → Encryption choose AES128 / CBC with a 16-character key and IV; tick “Encrypt notification content” here and enter the same key and IV.</p>
+
+<h3>Sending from other programs</h3>
+<p>Scripts can use the notify API with <code>PLATFORM_API_TOKEN</code> from <code>.env</code>:</p>
+<pre>curl -k -X POST https://{{ host }}/api/notify \
+  -H "Authorization: Bearer $PLATFORM_API_TOKEN" -H "Content-Type: application/json" \
+  -d '{"title":"Title","body":"Text","level":"important","group":"Reminders"}'</pre>
+{% endblock %}

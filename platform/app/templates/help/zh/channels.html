@@ -1,0 +1,30 @@
+{% extends "help/_layout.html" %}{% block help %}
+<p>除了<a href="/chat">对话</a>页，还可以在 Telegram、WhatsApp 或 iMessage 里和助理说话。在<a href="/channels">聊天应用</a>页设置。每个应用连的都是同一个助理：同一个模型、规矩、记忆和工具。</p>
+<p><b>只有你能用。</b>每个应用都设成只回复你自己的账号。别人发来的消息和群聊一律忽略，聊天里不能改设置。</p>
+
+<h3 id="telegram">Telegram（最简单）</h3>
+<ol><li>在 Telegram 里打开 <b>@BotFather</b>（认准蓝勾），发 <code>/newbot</code>，起个名字（例如「家里的助理」），再起一个以 <code>bot</code> 结尾的用户名（例如 <code>wang_home_bot</code>）。</li>
+<li>BotFather 会回复一个形如 <code>123456789:AAH…</code> 的 Token。粘贴到「聊天应用 → Telegram」，点「检查」。</li>
+<li>在 Telegram 里打开你新建的机器人，随便发一句，例如「你好」。</li>
+<li>几秒内页面上会出现你的名字，点<b>「这是我」</b>。机器人会回复「已连接」。</li></ol>
+<p>Token 相当于机器人的密码，别外传。泄露了就给 @BotFather 发 <code>/revoke</code>，用新 Token 重新设置。别人能搜到你的机器人，但它不会理他们。</p>
+
+<h3 id="whatsapp">WhatsApp</h3>
+<p>助理像 WhatsApp 网页版一样关联到 WhatsApp。两种方式：</p>
+<ul><li><b>用你自己的号码。</b>在 WhatsApp 的「给自己发消息」对话里和助理聊（新建对话时搜索自己的名字）。不用另外花钱。关联后技术上能看到你的其他聊天，但助理只读、只回你和自己的对话。</li>
+<li><b>给助理一个单独的号码</b>（旧手机 + 便宜的预付费卡或副卡 eSIM，装 WhatsApp 或 WhatsApp Business）。像和一个人聊天一样。更干净，有条件的话推荐。</li></ul>
+<ol><li>在「聊天应用 → WhatsApp」选好方式，填<b>你自己的</b>号码（带国家码），保存。</li>
+<li>点<b>「显示二维码」</b>，会打开 OpenClaw 控制台的 Channels 页，在 WhatsApp 卡片上开始扫码登录。</li>
+<li>在装着助理那个 WhatsApp 的手机上（方式一就是你自己的手机）：设置 → 已关联的设备 → 关联新设备，扫码。</li>
+<li>完成后「聊天应用」页会显示「已连接」。发条消息试试。</li></ol>
+<p>关联的设备离线两周左右会被 WhatsApp 自动退出，到时重新扫码即可。这不是 WhatsApp 官方提供的功能，请只用于自己的个人用途。</p>
+
+<h3 id="imessage">iMessage</h3>
+<p>苹果没有 Linux 版 iMessage，所以需要一台<b>常开的 Mac</b>（旧 Mac mini 就很合适），在「信息」App 里登录一个<b>单独的 Apple ID</b>。你用 iPhone 给这个 Apple ID 发信息，就像给一个人发。</p>
+<ol><li>在 Mac 上：准备一个备用 Apple ID 登录「信息」；系统设置 → 通用 → 共享，打开<b>「远程登录」</b>，点它的 ⓘ 勾选「允许远程用户完全磁盘访问」。再设置 Mac 不睡眠（系统设置 → 能耗）。</li>
+<li>在「聊天应用 → iMessage」点<b>「生成 Mac 设置命令」</b>，复制，到 Mac 的「终端」里运行。它会安装免费工具 <code>imsg</code>（通过 Homebrew），并且只允许这台机器的密钥在 Mac 上运行 <code>imsg</code>，别的都不行。最后会显示 Mac 的用户名和 IP 地址。</li>
+<li>回到「聊天应用」，填这个 IP 地址、Mac 用户名，以及<b>你</b>发信息用的手机号或邮箱，保存。</li>
+<li>用 iPhone 给 Mac 的 Apple ID 发条信息。</li></ol>
+<p>请给 Mac 一个固定 IP（在路由器里做 DHCP 绑定），或者用它的 Tailscale 地址（100.x.x.x）。这台机器的容器里解析不了 <code>.local</code> 名字。</p>
+<p><b>收不到回复</b>、状态显示「Not authorized to send Apple events」时：macOS 没允许远程登录发信息。在 Mac 本机登录，打开终端运行一次 <code>imsg send 你的号码 "test"</code>，允许弹出的权限，再检查 系统设置 → 隐私与安全性 → 自动化。还不行的话，说明这版 macOS 不允许通过 SSH 发送，用 Telegram 或 WhatsApp 更可靠。</p>
+{% endblock %}

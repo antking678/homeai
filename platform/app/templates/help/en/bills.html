@@ -1,0 +1,31 @@
+{% extends "help/_layout.html" %}{% block help %}
+<p>Every US bank and card website lets you download your transactions. Upload that file on <a href="/bills">Money → Import statements</a> and the platform adds the transactions, skipping any it already has.</p>
+<h3>Which format</h3>
+<table><tr><th>Format</th><th>Called</th><th></th></tr>
+<tr><td><b>OFX / QFX / QBO</b></td><td>“Quicken”, “Microsoft Money”, “QuickBooks / Web Connect”</td><td><b>Best.</b> Names the account and gives each transaction a unique id; also carries the balance.</td></tr>
+<tr><td><b>CSV</b></td><td>“Spreadsheet”, “Excel”, “Comma delimited”</td><td>Works. The file doesn't say which account it is, so you pick or name the account when importing.</td></tr></table>
+<h3>Where the download is (menus change; look for “Download”)</h3>
+<table>
+<tr><td>Chase</td><td>Account → the download icon above the transactions → choose the file type and dates</td></tr>
+<tr><td>American Express</td><td>Statements &amp; Activity → Download → CSV or Quicken (QFX)</td></tr>
+<tr><td>Bank of America</td><td>Account → Download (above the transactions) → file type</td></tr>
+<tr><td>Wells Fargo</td><td>Account activity → Download Account Activity → Quicken or Comma Delimited</td></tr>
+<tr><td>Capital One</td><td>Account → View more transactions → Download Transactions</td></tr>
+<tr><td>Citi</td><td>Account → Download (above the activity) → file type and dates</td></tr>
+<tr><td>Discover</td><td>Activity &amp; Statements → Download → CSV or Quicken</td></tr>
+<tr><td>Credit unions, others</td><td>Usually “Export” or “Download” on the account history page</td></tr></table>
+<h3>Monthly routine</h3>
+<ol><li>Early each month, download the last month (or the last 90 days; overlaps are skipped) for each account.</li>
+<li>Upload each file. For CSV, choose the same account as last time.</li>
+<li>Optional: add a rule on the <a href="/rules">Rules</a> page such as “Remind me on the 2nd of each month to download bank statements”.</li></ol>
+<div class="note">Statement files that arrive by e-mail as attachments are picked up by the e-mail connector: OFX/QFX files import by themselves, CSV files wait on the import page for you to pick the account.</div>
+<h3>How amounts are counted</h3>
+<ul><li>Spending is negative, money in is positive. Some cards (Amex, Discover …) export charges as positive numbers; the platform recognises their files and flips them. If a file comes out backwards, import it again with “Charges are positive numbers in this file”: the same rows are corrected, not duplicated.</li>
+<li><b>Transfer</b>: card payments (“PAYMENT THANK YOU”, “CHASE CREDIT CRD AUTOPAY” …) and transfers between your accounts are neither income nor spending, so paying the card isn't counted as spending twice.</li>
+<li><b>Refund</b>: returns and refunds reduce spending.</li>
+<li>Duplicates: OFX ids or the bank's reference number; otherwise date + amount + description (two identical coffees on the same day both count).</li></ul>
+<h3>Bank sync instead</h3>
+<p><a href="/help/simplefin_bank">SimpleFIN</a> syncs most US and Canadian banks automatically. Use either sync or file import for an account, not both.</p>
+<h3>Alipay and WeChat Pay</h3>
+<p>Their “for personal reconciliation” exports (Alipay CSV, WeChat Pay xlsx, usually in a password zip) are recognised too: upload the zip with its password. Wallet withdrawals, top-ups and repayments count as transfers, and a bank-card payment that appears in both the wallet and the bank feed is counted once.</p>
+{% endblock %}

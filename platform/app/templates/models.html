@@ -1,0 +1,60 @@
+{% extends "base.html" %}{% import "_icons.html" as ui %}{% block title %}{{ _("Models") }}{% endblock %}
+{% block heading %}{{ _("Models") }}{% endblock %}{% block sub %}{{ _("Choose the assistant's “brain”: a free model on this machine's graphics card, or a stronger cloud model") }}{% endblock %}
+{% block actions %}{% if pulling %}<meta http-equiv="refresh" content="4">{% endif %}{% endblock %}
+{% block body %}
+<form method="post" action="/models/choose" class="card form hero">
+  <h3>{{ _("In use") }}</h3>
+  {% if options %}
+  <div class="row2">
+    <label class="fld"><span>{{ _("Primary model") }}</span><select name="primary">{% for v, n in options %}<option value="{{ v }}" {% if v == primary %}selected{% endif %}>{{ n }}</option>{% endfor %}
+      {% if primary and primary not in options|map('first') %}<option value="{{ primary }}" selected>{{ primary }} {{ _("(current, not in the list)") }}</option>{% endif %}</select>
+      <small>{{ _("Used for every conversation and the morning brief") }}</small></label>
+    <label class="fld"><span>{{ _("Fallback (used automatically when the primary fails)") }}</span><select name="fallback"><option value="">{{ _("No fallback") }}</option>{% for v, n in options %}<option value="{{ v }}" {% if v == fallback %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+      <small>{{ _("Suggested: cloud as primary, local as fallback, so it still works offline") }}</small></label>
+  </div>
+  <div class="form-foot row"><button class="btn primary">{{ ui.icon("check") }}{{ _("Switch") }}</button>
+    <button class="btn" formaction="/models/test" name="model" value="{{ primary }}" onclick="this.textContent='…'">{{ ui.icon("test") }}{{ _("Test the primary model") }}</button>
+    {% if tests.get(primary) %}{% set t = tests[primary] %}<span class="chip {{ 'okc' if t.ok else 'badc' }}">{{ t.at }} {{ _('OK') if t.ok else _('failed') }} · {{ t.s }} s</span>{% endif %}</div>
+  {% else %}<p class="muted">{{ _("No model available yet. Paste a key for a cloud model below (OpenRouter is the easiest start)") }}{% if local_on %}{{ _(", or download a local model") }}{% endif %}{{ _(". It becomes the primary model automatically.") }}</p>{% endif %}
+</form>
+
+<section id="cloud"><h2>{{ ui.icon("cloud") }} {{ _("Cloud models") }} <small class="muted">· {{ _("smarter, pay per use; conversations go to the provider") }}</small></h2>
+<div class="cards">{% for p, v in providers.items() %}
+<form method="post" action="/models/cloud" class="card form"><input type="hidden" name="provider" value="{{ p }}">
+  <div class="src-top"><b>{{ v.label }}</b>{% if v.cn %} <span class="chip">{{ _("Works in mainland China") }}</span>{% endif %}<span class="badge {{ 'ok' if v.has_key else 'off' }}"><i></i>{{ _('Connected') if v.has_key else _('Not connected') }}</span></div>
+  <p class="muted">{{ _(v.desc) }} <a href="{{ v.site }}" target="_blank">{{ _("Get a key ↗") }}</a></p>
+  <label class="fld"><span>API key</span><input type="password" name="api_key" value="{{ MASK if v.has_key else '' }}" autocomplete="new-password" placeholder="{{ _('Paste the key; clear it and save to disconnect') }}"></label>
+  <label class="fld"><span>{{ _("Models to offer (one per line)") }}</span><textarea name="models" rows="4">{{ v.models }}</textarea><small>{{ _("They appear in the Primary model list above after saving") }}</small></label>
+  <button class="btn primary sm">{{ ui.icon("check") }}{{ _("Save") }}</button>
+</form>{% endfor %}</div>
+</section>
+
+<section id="local"><h2>{{ ui.icon("chip") }} {{ _("Local models") }} <small class="muted">· {{ _("free, data stays home; needs a graphics card") }}</small></h2>
+{% if not local_on %}
+<div class="card"><p>{{ _("Local models (Ollama) are not enabled. They run on this machine's graphics card: private and free, but they need an NVIDIA card with 8 GB+ of memory, and each model is 3–20 GB.") }}</p>
+<p class="muted">{{ _("To enable: run homeai local-models on on this machine, then come back here to download a model. If you don't need them, cloud models are enough.") }}</p></div>
+{% else %}
+<div class="card flush"><table class="tbl">
+<thead><tr><th>{{ _("Model") }}</th><th>{{ _("Size") }}</th><th>{{ _("Abilities") }}</th><th></th></tr></thead><tbody>
+{% for m in local %}<tr><td><b>{{ m.name }}</b> <span class="muted">{{ m.params }}</span>{% if 'ollama/' ~ m.name == primary %} <span class="chip okc">{{ _("Primary") }}</span>{% elif 'ollama/' ~ m.name == fallback %} <span class="chip">{{ _("Fallback") }}</span>{% endif %}</td>
+  <td class="muted">{{ m.size }} GB</td>
+  <td>{% if 'tools' in m.caps %}<span class="chip okc">{{ _("Uses tools") }}</span>{% else %}<span class="chip badc">{{ _("No tools") }}</span>{% endif %}{% if 'thinking' in m.caps %}<span class="chip">{{ _("Reasoning") }}</span>{% endif %}{% if 'vision' in m.caps %}<span class="chip">{{ _("Images") }}</span>{% endif %}
+    {% if m.ctx %}<span class="chip">{{ _("context {n}K", n=(m.ctx/1024)|int) }}</span>{% endif %}</td>
+  <td class="num"><form method="post" action="/models/test" class="inline"><button class="btn ghost sm" name="model" value="ollama/{{ m.name }}">{{ _("Test") }}</button></form>
+    {% if tests.get('ollama/' ~ m.name) %}{% set t = tests['ollama/' ~ m.name] %}<span class="chip {{ 'okc' if t.ok else 'badc' }}">{{ t.s }} s</span>{% endif %}
+    <form method="post" action="/models/delete" class="inline" onsubmit="return confirm('{{ _('Delete {m}? You can download it again later.', m=m.name) }}')"><button class="btn ghost sm danger" name="name" value="{{ m.name }}">{{ _("Delete") }}</button></form></td></tr>
+{% else %}<tr><td colspan="4" class="muted">{{ _("No local models downloaded yet") }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% for n, st in pulling.items() %}<div class="card pull"><b>{{ ui.icon("download") }} {{ n }}</b>
+  {% if st.error %}<span class="chip badc">{{ _("Failed: {e}", e=st.error) }}</span>{% elif st.done %}<span class="chip okc">{{ st.status }}</span>
+  {% else %}<div class="bar"><i style="width:{{ st.pct }}%"></i></div><span class="muted">{{ st.status }} {{ st.pct }}%</span>{% endif %}</div>{% endfor %}
+<h3 class="mt2">{{ _("Download a model") }}</h3>
+<div class="cards">{% for n, size, desc, vram in suggest %}
+  <div class="card addcard"><span class="kind">{{ ui.icon("chip") }}</span><div><b>{{ n }}</b> <span class="muted">{{ size }} GB · {{ _("{n} GB+ VRAM", n=vram) }}</span><p class="muted">{{ _(desc) }}</p>
+    {% if n in installed %}<span class="chip okc">{{ _("Downloaded") }}</span>{% else %}<form method="post" action="/models/pull"><button class="btn sm" name="name" value="{{ n }}">{{ ui.icon("download") }}{{ _("Download") }}</button></form>{% endif %}</div></div>{% endfor %}
+</div>
+<form method="post" action="/models/pull" class="row mt"><input name="name" placeholder="{{ _('Another model name, e.g. qwen3:14b (see ollama.com/library)') }}" style="flex:1"><button class="btn">{{ ui.icon("download") }}{{ _("Download") }}</button></form>
+<p class="muted small">{{ _("Run homeai local-models off on this machine to turn local models off (downloaded files are kept).") }}</p>
+{% endif %}
+</section>
+{% endblock %}

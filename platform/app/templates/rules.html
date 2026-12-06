@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% import "_icons.html" as ui %}{% block title %}{{ _("Rules") }}{% endblock %}
+{% block heading %}{{ _("Rules") }}{% endblock %}{% block sub %}{{ _("Standing rules the assistant follows in every conversation. Saying “from now on …” or “remember …” to it adds one here.") }}{% endblock %}
+{% block body %}
+<div class="card">
+  <form method="post" action="/rules/add" class="row"><input name="text" placeholder="{{ _('e.g. E-mail from the kids’ school is always important; no work notifications on weekends') }}" style="flex:1" required maxlength="1000">
+    <button class="btn primary">{{ ui.icon("plus") }}{{ _("Add") }}</button></form>
+</div>
+
+<div class="card" id="active"><h3>{{ _("Active") }} <span class="muted">{{ active|length }}</span></h3>
+{% if active %}<ul class="rules">{% for r in active %}<li id="r{{ r.id }}" class="rule">
+  {% if edit == r.id %}
+  <form method="post" action="/rules/{{ r.id }}/edit" class="rule-edit">
+    <textarea name="text" rows="3" maxlength="1000" autofocus>{{ r.text }}</textarea>
+    <div class="row"><button class="btn primary sm">{{ ui.icon("check") }}{{ _("Save") }}</button><a class="btn ghost sm" href="/rules#r{{ r.id }}">{{ _("Cancel") }}</a>
+      <span class="muted small">{{ _("The old version moves to History, so you can change your mind.") }}</span></div>
+  </form>
+  {% else %}
+  <span class="rule-text">{{ r.text }}
+    <small class="muted">#{{ r.id }} · {{ _('by the assistant') if r.created_by == 'assistant' else _('added by hand') }} {{ r.created_at.astimezone().strftime('%m-%d') }}{% if r.replaces %} · {{ _("replaces #{id}", id=r.replaces) }}{% endif %}</small></span>
+  <span class="rule-act"><a class="btn ghost sm" href="/rules?edit={{ r.id }}#r{{ r.id }}">{{ _("Edit") }}</a>
+    <form method="post" action="/rules/{{ r.id }}/delete"><button class="btn ghost sm danger">{{ _("Delete") }}</button></form></span>
+  {% endif %}
+</li>{% endfor %}</ul>
+{% else %}<p class="muted">{{ _("No rules yet. Add one above, or tell the assistant “from now on …”.") }}</p>{% endif %}
+</div>
+
+<details class="card" id="history" {{ 'open' if history and not active }}><summary>{{ _("History") }} <span class="muted">{{ _("deleted and older versions · {n}", n=history|length) }}</span></summary>
+{% if history %}<ul class="rules past">{% for r in history %}<li id="r{{ r.id }}" class="rule">
+  <span class="rule-text">{{ r.text }}
+    <small class="muted">#{{ r.id }} · {{ _("added {d}", d=r.created_at.astimezone().strftime('%m-%d')) }}{% if r.ended_at %}, {{ r.ended_at.astimezone().strftime('%m-%d') }} {{ _('by the assistant') if r.ended_by == 'assistant' }} {{ _(REASONS.get(r.end_reason, 'deactivated')) }}{% endif %}{% if r.replaced_by %} ({{ _('restored version is') if r.end_reason == 'reverted' else _('new version is') }} #{{ r.replaced_by }}){% endif %}</small></span>
+  <span class="rule-act"><form method="post" action="/rules/{{ r.id }}/restore"><button class="btn ghost sm" title="{{ _('Restore this one and withdraw #{id} that replaced it', id=r.replaced_by) if r.replaced_by else _('Restore this one') }}">{{ ui.icon("refresh") }}{{ _("Restore") }}</button></form></span>
+</li>{% endfor %}</ul>
+{% else %}<p class="muted">{{ _("Nothing yet.") }}</p>{% endif %}
+</details>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "help/_layout.html" %}{% block help %}
+<p>The <a href="/tasks">Tasks</a> page holds everything to remember. Add things there or just tell the assistant.</p>
+<h3>Four kinds</h3>
+<table><tr><th>Kind</th><th>When</th><th>Example</th></tr>
+<tr><td><b>Event</b></td><td>A set time to be somewhere or do something</td><td>Saturday 3pm dentist</td></tr>
+<tr><td><b>To-do</b></td><td>To do, no set time (maybe a due date)</td><td>Renew car insurance by the 30th</td></tr>
+<tr><td><b>Reminder</b></td><td>Just a ping at a time</td><td>Every day at 9pm: medication</td></tr>
+<tr><td><b>Follow-up</b></td><td>Started, needs tracking</td><td>Kitchen quote, waiting for the contractor</td></tr></table>
+<h3>“Waiting on others”</h3>
+<p>Things where the next move is someone else's (a reply, a delivery, a refund) aren't your to-dos. Set “Whose move” to <b>Waiting on others</b>; it goes to its own tab, and the assistant sets a check-in date (usually 7 days) and asks about it in the brief.</p>
+<h3>Reminders</h3>
+<ul><li>At the reminder time the platform pushes to your phone (set up a channel on <a href="/notify">Notifications</a>).</li>
+<li>Events remind you an hour before by default; change it on <a href="/assistant">Assistant</a>.</li>
+<li>Repeating reminders (daily, weekly, monthly, yearly) move on to the next time after firing.</li>
+<li>Events close themselves 12 hours after they start.</li></ul>
+<h3>What to say to the assistant</h3>
+<ul><li>“Dentist with Emma tomorrow at 3pm” → an event with a reminder.</li>
+<li>“Remind me every Monday at 8am to send the weekly report” → a repeating reminder.</li>
+<li>“The dentist moved to Sunday”, “Forget the weekly report” → changes the existing item, no duplicates.</li>
+<li>“What's on this week?” → lists them.</li></ul>
+{% endblock %}

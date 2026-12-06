@@ -1,0 +1,100 @@
+# HomeAI · services
+# Only caddy publishes ports (80 → redirect to https, 443 = settings site + /openclaw console). Everything else talks on the internal network.
+name: homeai
+
+x-tz: &tz
+  TZ: ${TZ:-UTC}
+
+services:
+  caddy:
+    image: caddy:${CADDY_VERSION:-2.11.9-alpine}
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "127.0.0.1:${LOCAL_PORT:-8081}:8081"   # this machine only: Tailscale Serve forwards here (it brings its own HTTPS certificate)
+    environment:
+      <<: *tz
+      HOMEAI_HOSTNAME: ${HOMEAI_HOSTNAME:-homeai}
+      HTTPS_PORT: ${HTTPS_PORT:-443}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/caddy:/data
+    networks:
+      homeai:
+        ipv4_address: ${PROXY_IP:-172.30.77.10}   # OpenClaw trusts forwarded client info only from this address
+    depends_on: [platform]
+
+  platform:
+    build: ./platform
+    image: homeai-platform:local
+    restart: unless-stopped
+    environment:
+      <<: *tz
+      DATABASE_URL: postgresql://platform:${POSTGRES_PASSWORD}@postgres:5432/platform
+      SESSION_SECRET: ${SESSION_SECRET}
+      SECRETS_KEY: ${SECRETS_KEY}
+      SETUP_CODE: ${SETUP_CODE}
+      PLATFORM_API_TOKEN: ${PLATFORM_API_TOKEN}
+      HOMEAI_LANG: ${HOMEAI_LANG:-en}
+      OPENCLAW_URL: http://openclaw:18789
+      OPENCLAW_GATEWAY_TOKEN: ${OPENCLAW_GATEWAY_TOKEN}
+      OPENCLAW_DIR: /openclaw
+      OLLAMA_URL: http://ollama:11434
+      HOMEAI_VERSION: ${HOMEAI_VERSION:-dev}
+    volumes:
+      - ./data/ipad-backup:/data/ipad-backup:ro    # iPad backups made by the host (optional feature), read-only
+      - ./data/openclaw:/openclaw                   # assistant prompts and model choice are written here (OpenClaw hot-reloads)
+      - ./data/status:/status                       # status written by host scripts (backups, health), read-only is enough
+    networks: [homeai]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  openclaw:
+    image: ghcr.io/openclaw/openclaw:${OPENCLAW_VERSION}
+    restart: unless-stopped
+    volumes:
+      - ./data/openclaw:/home/node/.openclaw
+      - ./openclaw-plugin/platform:/home/node/.openclaw/plugins/platform-tools:ro
+    environment:
+      <<: *tz
+      NODE_ENV: production
+      OPENCLAW_GATEWAY_TOKEN: ${OPENCLAW_GATEWAY_TOKEN}
+      PLATFORM_URL: http://platform:8000
+      PLATFORM_API_TOKEN: ${PLATFORM_API_TOKEN}
+    shm_size: 1gb
+    networks: [homeai]
+    depends_on: [postgres]
+
+  ollama:   # optional: local models; starts only with COMPOSE_PROFILES=local (homeai local-models on/off)
+    image: ollama/ollama:${OLLAMA_VERSION:-0.40.21}
+    profiles: [local]
+    restart: unless-stopped
+    environment:
+      OLLAMA_KEEP_ALIVE: 30m
+    volumes:
+      - ./data/ollama:/root/.ollama
+    networks: [homeai]
+
+  postgres:
+    image: pgvector/pgvector:${PG_VERSION:-0.8.7-pg16}
+    restart: unless-stopped
+    environment:
+      <<: *tz
+      POSTGRES_USER: platform
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: platform
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    networks: [homeai]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U platform"]
+      interval: 5s
+      retries: 30
+
+networks:
+  homeai:
+    ipam:
+      config:
+        - subnet: ${HOMEAI_SUBNET:-172.30.77.0/24}

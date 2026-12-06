@@ -1,0 +1,7 @@
+[Unit]
+Description=iPad/iPhone incremental backup for WeChat import
+
+[Service]
+Type=oneshot
+ExecStart=@APP_DIR@/host/ipad/ipad-backup.sh
+Nice=10

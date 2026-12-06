@@ -1,0 +1,15 @@
+{% extends "help/_layout.html" %}{% block help %}
+<p>Bank and card transactions can be synced through <b>SimpleFIN Bridge</b>, a read-only bank data service (about $15/year) that covers most US and Canadian banks, cards and credit unions. The platform can only <b>read</b> balances and transactions; it cannot move money.</p>
+<h3>Steps</h3>
+<ol><li>Open <a href="https://beta-bridge.simplefin.org" target="_blank">beta-bridge.simplefin.org</a>, sign up and subscribe.</li>
+<li>There, add your institutions (sign in to each bank once) and the accounts you want.</li>
+<li>Choose <b>New App Connection</b>; you get a long <b>Setup Token</b>. Copy it.</li>
+<li>Here: Overview → “Bank &amp; card sync (SimpleFIN)”, paste the token → Save.</li>
+<li>Press <b>Test connection</b>: it lists your accounts. The token works once; the test exchanges it for a long-term access URL and stores that (encrypted).</li>
+<li>Tick Enabled → Save. The first sync reads 90 days, then it updates every 12 hours.</li></ol>
+<h3>Notes</h3>
+<ul><li>Raw responses are kept unchanged for auditing; accounts and transactions show on <a href="/finance">Money</a>.</li>
+<li>Banks usually update once a day; some transactions show as Pending first.</li>
+<li>“Access denied” on test: delete the old connection on the SimpleFIN site, create a new Setup Token and paste it again.</li>
+<li>A bank SimpleFIN doesn't support? Download its statements and <a href="/help/bills">import them</a>. Use one way per account, or it counts twice.</li></ul>
+{% endblock %}

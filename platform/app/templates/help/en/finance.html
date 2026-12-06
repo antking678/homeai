@@ -1,0 +1,9 @@
+{% extends "help/_layout.html" %}{% block help %}
+<p>The Money page shows your bank, card and wallet accounts and recent transactions.</p>
+<ul><li>At the top: accounts and balances (the time is when the bank last updated). Click one to see only its transactions.</li>
+<li>Amounts: <span class="neg">negative (red) is money out</span>, <span class="pos">positive (green) is money in</span>.</li>
+<li><b>Pending</b>: not posted by the bank yet; the amount may change.</li>
+<li><b>Transfer</b>: money between your own accounts, e.g. paying the credit card. Shown in grey and not counted.</li>
+<li>Getting data in: <a href="/help/simplefin_bank">bank sync</a> or <a href="/help/bills">statement import</a>.</li></ul>
+<p>Monthly totals and categories: just ask the assistant on <a href="/chat">Chat</a>, e.g. “What did we spend on groceries in November?”.</p>
+{% endblock %}

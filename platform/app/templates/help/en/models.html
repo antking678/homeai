@@ -1,0 +1,22 @@
+{% extends "help/_layout.html" %}{% block help %}
+<p>The <a href="/models">Models</a> page picks the assistant's “brain”. Two kinds:</p>
+<table><tr><th></th><th>Cloud models</th><th>Local models</th></tr>
+<tr><td>Cost</td><td>Pay per use; everyday use is typically a few dollars a month</td><td>Free</td></tr>
+<tr><td>Privacy</td><td>Conversations go to the provider</td><td>Nothing leaves this computer</td></tr>
+<tr><td>Smarts</td><td>Clearly stronger</td><td>Fine for notes and lookups, slips on harder questions</td></tr>
+<tr><td>Offline</td><td>No</td><td>Yes</td></tr></table>
+<h3>Suggested</h3>
+<ul><li><b>Start with cloud</b>: OpenRouter (one key, models from OpenAI, Anthropic, Google and more), or OpenAI / Anthropic directly.</li>
+<li><b>Have an NVIDIA card?</b> Add a local model as the fallback, so the assistant still works when the internet or the provider is down.</li></ul>
+<h3>Connecting a cloud model</h3>
+<ol><li>Pick a provider, “Get a key”, sign up, add credit, create an API key.</li>
+<li>Paste it and <b>Save</b>. The model list is pre-filled; edit it to match the provider's model names, one per line.</li>
+<li>Choose it as the primary model above, <b>Switch</b>, then <b>Test</b>.</li></ol>
+<p>Test failing? Wrong key or no credit; or a model name that doesn't match the provider's exactly.</p>
+<h3>Local models</h3>
+<ol><li>Enable with <code>homeai local-models on</code> on the machine.</li>
+<li>Under “Download a model” press <b>Download</b> (a few GB; minutes to half an hour). It continues in the background.</li>
+<li>It then appears in the model lists. Only models marked “Uses tools” can search mail and keep tasks; others aren't offered.</li></ol>
+<h3>What changes</h3>
+<p>This page edits OpenClaw's config <code>~/homeai/data/openclaw/openclaw.json</code> (hot-reloaded, no restart). The previous file is saved as <code>openclaw.json.platform-bak</code> each time.</p>
+{% endblock %}

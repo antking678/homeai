@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% import "_icons.html" as ui %}{% block title %}{{ _("Money") }}{% endblock %}
+{% block heading %}{{ _("Money") }}{% endblock %}{% block sub %}{{ _("Bank, card and wallet transactions (read-only)") }}{% endblock %}
+{% block actions %}<a class="btn" href="/bills">{{ ui.icon("download") }}{{ _("Import statements") }}</a>{% endblock %}
+{% block body %}
+{% if accounts %}
+<div class="cards accts">
+  <a class="card acct {{ 'on' if account == 0 }}" href="/finance"><span class="muted">{{ _("All accounts") }}</span><b>{{ accounts|length }}</b></a>
+  {% for a in accounts %}<a class="card acct {{ 'on' if account == a.id }}" href="/finance?account={{ a.id }}">
+    <span class="muted">{{ a.org }}</span><span>{{ a.nickname or a.name }}</span>
+    <b class="{{ 'neg' if a.balance is not none and a.balance < 0 }}">{{ '{:,.2f}'.format(a.balance) if a.balance is not none else '—' }} <small>{{ a.currency }}</small></b>
+    <small class="muted">{{ _("updated {t}", t=a.balance_date.astimezone().strftime('%m-%d %H:%M')) if a.balance_date else a.source }}</small></a>{% endfor %}
+</div>
+<h2>{{ _("Recent transactions") }}</h2>
+{% if tx %}<div class="card flush"><table class="tbl">
+<thead><tr><th>{{ _("Date") }}</th><th>{{ _("Description") }}</th><th>{{ _("Account") }}</th><th class="num">{{ _("Amount") }}</th></tr></thead><tbody>
+{% for t in tx %}<tr><td class="nowrap muted">{{ t.posted.strftime('%m-%d') if t.posted else '' }}</td>
+<td>{% if t.payee %}<b>{{ t.payee }}</b> {% endif %}<span class="{{ "muted" if t.payee }}">{{ t.description }}</span>{% if t.pending %} <span class="chip warn">{{ _("Pending") }}</span>{% endif %}{% if t.category == "transfer" %} <span class="chip" title="{{ _("Money between your own accounts: not income, not spending") }}">{{ _("Transfer") }}</span>{% elif t.category == "refund" %} <span class="chip">{{ _("Refund") }}</span>{% elif t.category %} <span class="chip">{{ t.category }}</span>{% endif %}{% if t.dup_of %} <span class="chip" title="{{ _("The wallet already has this payment (with more detail); counted once") }}">{{ _("Same as wallet payment") }}</span>{% endif %}</td>
+<td class="muted">{{ t.account_name }}</td>
+<td class="num {{ 'muted' if t.dup_of or t.category == 'transfer' else ('neg' if t.amount < 0 else 'pos') }}">{{ '{:+,.2f}'.format(t.amount) }} <small class="muted">{{ t.currency }}</small></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<div class="empty"><b>{{ _("No transactions") }}</b></div>{% endif %}
+{% else %}
+<div class="empty">{{ ui.icon("bank", "ic big") }}<b>{{ _("No accounts yet") }}</b><p>{{ _("Two ways in: sync US/Canadian banks and cards automatically with SimpleFIN, or download statements (CSV or OFX/QFX) from your bank's website and import them.") }}</p>
+<p><a class="btn primary" href="/connectors/new?kind=simplefin_bank">{{ ui.icon("plus") }}{{ _("Add bank sync (SimpleFIN)") }}</a> <a class="btn" href="/bills">{{ ui.icon("download") }}{{ _("Import statements") }}</a></p></div>
+{% endif %}
+{% endblock %}

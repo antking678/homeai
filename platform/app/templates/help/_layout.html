@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block title %}{{ _("Help") }} · {{ _(topics[topic]) }}{% endblock %}
+{% block heading %}{{ _("Help") }}{% endblock %}{% block sub %}{{ _(topics[topic]) }}{% endblock %}
+{% block body %}
+<div class="help-wrap"><nav class="help-nav card">{% for k, t in topics.items() %}<a href="/help/{{ k }}" class="{{ 'on' if k == topic }}">{{ _(t) }}</a>{% endfor %}</nav>
+<article class="help-body card">{% block help %}{% endblock %}</article></div>{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}{% import "_icons.html" as ui %}{% block title %}{{ _("Assistant") }}{% endblock %}
+{% block heading %}{{ _("Assistant") }}{% endblock %}{% block sub %}{{ _("Name your assistant, pick its manner, tell it about yourself, and set up the morning brief") }}{% endblock %}
+{% block body %}
+<div class="split">
+<div>
+<form method="post" action="/assistant/save" class="card form">
+  <h3>{{ _("Who it is") }}</h3>
+  <label class="fld"><span>{{ _("Name") }}</span><input name="name" id="aname" value="{{ a.name }}" placeholder="{{ _('Give it a name') }}" maxlength="20">
+    <span class="chips">{% for n in names %}<button type="button" class="chipbtn" onclick="aname.value='{{ n }}'">{{ n }}</button>{% endfor %}</span>
+    <small>{{ _("Tap a suggestion or write your own. The name shows up in chats and the brief.") }}</small></label>
+  <label class="fld"><span>{{ _("Emoji avatar (optional)") }}</span><input name="emoji" id="aemoji" value="{{ a.emoji }}" class="short" maxlength="4">
+    <span class="chips">{% for e in emojis %}<button type="button" class="chipbtn" onclick="aemoji.value='{{ e }}'">{{ e }}</button>{% endfor %}</span></label>
+  <div class="fld"><span>{{ _("Manner") }}</span>
+    <div class="styles">{% for k, (label, desc) in styles.items() %}
+      <label class="stylecard"><input type="radio" name="style" value="{{ k }}" {% if a.style == k %}checked{% endif %}><b>{{ _(label) }}</b><small>{{ _(desc).split(':', 1)[-1].split('：', 1)[-1] if desc else _('Describe it below') }}</small></label>{% endfor %}</div>
+    <textarea name="style_custom" rows="2" placeholder="{{ _('With “Write my own”: one or two sentences on how it should talk') }}">{{ a.style_custom }}</textarea></div>
+  <h3>{{ _("About you") }}</h3>
+  <label class="fld"><span>{{ _("What it calls you") }}</span><input name="user_call" value="{{ a.user_call }}" placeholder="{{ _('e.g. Alex / Mom / Dr. Lee') }}" maxlength="20"></label>
+  <label class="fld"><span>{{ _("Tell it about you (optional)") }}</span><textarea name="about" rows="5" placeholder="{{ _('e.g. your work, who is in the family, the kids’ school, places you go, the people who matter and how. The clearer, the better it judges your messages.') }}">{{ a.about }}</textarea>
+    <small>{{ _("Stored only on this machine.") }}</small></label>
+  <h3>{{ _("Habits") }}</h3>
+  <label class="fld"><span>{{ _("Remind me this many minutes before events") }}</span><input type="number" name="remind_before" value="{{ a.remind_before }}" class="short"></label>
+  <label class="fld"><span>{{ _("Extra instructions (optional)") }}</span><textarea name="extra" rows="3" placeholder="{{ _('Anything it should always do, e.g. keep answers to three sentences') }}">{{ a.extra }}</textarea></label>
+  <div class="form-foot"><button class="btn primary">{{ ui.icon("check") }}{{ _("Save and apply") }}</button>
+    {% if written_at %}<span class="muted">{{ _("last written {t}", t=written_at.replace('T', ' ')) }}</span>{% endif %}</div>
+</form>
+
+<div class="card" id="rules"><h3>{{ _("Rules it remembers") }} <span class="muted">{{ rules|length }}</span></h3>
+  <p class="muted">{{ _("Say “from now on …” or “remember …” and it saves a rule it follows in every conversation. Add, edit, delete and history are on the Rules page.") }}</p>
+  {% if rules %}<ul class="rules">{% for r in rules[:5] %}<li><span>{{ r.text }}</span></li>{% endfor %}</ul>{% if rules|length > 5 %}<p class="muted">{{ _("and {n} more …", n=rules|length - 5) }}</p>{% endif %}{% endif %}
+  <a class="btn" href="/rules">{{ ui.icon("scroll") }}{{ _("Manage rules") }}</a>
+</div>
+
+<details class="card"><summary>{{ _("Generated prompt files (advanced)") }}</summary>
+  <p class="muted">{{ _("These files live in the OpenClaw workspace (data/openclaw/workspace/) and are generated from this page; hand edits are overwritten on the next save. To change their structure, edit the templates in platform/app/prompts/.") }}</p>
+  {% for f, text in files.items() %}<h4>{{ f }}</h4><pre>{{ text }}</pre>{% endfor %}
+</details>
+</div>
+
+<div>
+<div class="card"><h3>{{ ui.icon("chat") }} {{ _("Talk to it") }}</h3>
+  <p class="muted">{{ _("The Chat page is the place to talk to your assistant from any browser or phone.") }}</p>
+  <a class="btn primary" href="/chat">{{ ui.icon("chat") }}{{ _("Open Chat") }}</a></div>
+
+<form method="post" action="/assistant/brief" class="card form" id="brief"><h3>{{ ui.icon("clock") }} {{ _("Morning brief") }}</h3>
+  <label class="switch-row"><span><b>{{ _("Send a brief every morning") }}</b><small>{{ _("Today's schedule, to-dos, new mail and chats and money, pushed to your phone") }}</small></span><input type="checkbox" class="switch" name="brief_enabled" {% if a.brief_enabled %}checked{% endif %}></label>
+  <label class="fld"><span>{{ _("At") }}</span><input type="time" name="brief_time" value="{{ a.brief_time }}" class="short" style="width:120px!important"></label>
+  <label class="fld"><span>{{ _("Format") }}</span><textarea name="brief_format" rows="9">{{ brief_text }}</textarea>
+    <small>{{ _("Describe what you want in plain words; it follows them. Clear it and save to get the default back.") }}</small></label>
+  <div class="form-foot row"><button class="btn primary">{{ ui.icon("check") }}{{ _("Save") }}</button>
+    <button class="btn" formaction="/assistant/brief/run" onclick="this.textContent='…'">{{ ui.icon("play") }}{{ _("Write one now") }}</button></div>
+  {% if briefs %}<h3>{{ _("Recent briefs") }}</h3>{% for b in briefs %}
+    <details class="brief"><summary><span class="dot {{ 'ok' if b.ok else 'bad' }}"></span>{{ b.created_at.astimezone().strftime('%m-%d %H:%M') }} · {{ _('manual') if b.trigger == 'manual' else _('scheduled') }} · {{ b.seconds }} s</summary>
+      <pre>{{ b.text or b.error }}</pre></details>{% endfor %}{% endif %}
+</form>
+</div>
+</div>
+{% endblock %}

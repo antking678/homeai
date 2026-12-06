@@ -1,0 +1,8 @@
+<!DOCTYPE html><html lang="{{ 'zh-CN' if lang() == 'zh' else 'en' }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ _("Sign in") }} · HomeAI</title><link rel="stylesheet" href="/static/style.css?v=7"></head>
+<body class="login-bg"><form method="post" action="/login" class="login-card">
+<span class="logo big">AI</span><h1>HomeAI</h1><p class="sub">{{ _("Your home assistant: e-mail, money, reminders") }}</p>
+<input type="password" name="password" placeholder="{{ _('Admin password') }}" autocomplete="current-password" autofocus required><button class="btn primary wide">{{ _("Sign in") }}</button>
+{% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
+<details class="hint left"><summary>{{ _("Forgot the password?") }}</summary>{{ _("Run homeai reset-password on this machine. It clears the old password and gives you a new setup code; then reload this page. Your data is not touched.") }}</details>
+</form></body></html>

@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% import "_icons.html" as ui %}{% block title %}{{ _("Records") }}{% endblock %}
+{% block heading %}{{ _("Records") }}{% endblock %}{% block sub %}{{ _("Everything that came in: e-mail, chats, texts, pushes, newest first") }}{% endblock %}
+{% block body %}
+<form class="filters card" method="get">
+  <label class="search">{{ ui.icon("search") }}<input name="kw" value="{{ f.kw }}" placeholder="{{ _('Search subject, text, contact, conversation') }}"></label>
+  <select name="type"><option value="">{{ _("All types") }}</option>{% for t, n in [('mail', _('E-mail')), ('chat', _('Chat')), ('sms', _('Text')), ('note', _('Note')), ('other', _('Other'))] %}<option value="{{ t }}" {% if f.type == t %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+  <select name="source"><option value="">{{ _("All sources") }}</option>{% for s in sources %}<option value="{{ s.source }}" {% if f.source == s.source %}selected{% endif %}>{{ s.source }} ({{ s.n }})</option>{% endfor %}</select>
+  <button class="btn primary">{{ _("Filter") }}</button>{% if f.kw or f.type or f.source %}<a class="btn ghost" href="/records">{{ _("Clear") }}</a>{% endif %}
+</form>
+{% if rows %}<div class="feed card">{% for r in rows %}
+  {% set ic = {'mail':'mail','chat':'chat'}.get(r.record_type, 'list') %}
+  <div class="item"><span class="kind sm k-{{ r.record_type }}">{{ ui.icon(ic) }}</span>
+    <div class="item-main">
+      <div class="item-top"><b>{{ r.title or r.thread_name or _('(no title)') }}</b>
+        <span class="muted nowrap">{{ r.source_created_at.astimezone().strftime('%m-%d %H:%M') if r.source_created_at else '' }}</span></div>
+      <div class="muted">{% if r.direction == 'out' %}{{ _("Me") }} → {{ r.thread_name or '' }}{% else %}{{ r.sender_name or r.sender or '' }}{% endif %}<span class="chip">{{ r.source }}</span></div>
+      <div class="clip">{{ r.preview }}</div></div></div>
+{% endfor %}</div>
+<div class="pager">{% if f.page > 1 %}<a class="btn" href="?source={{ f.source }}&type={{ f.type }}&kw={{ f.kw }}&page={{ f.page - 1 }}">{{ _("Previous") }}</a>{% endif %}
+<span class="muted">{{ _("Page {n}", n=f.page) }}</span>
+{% if rows|length == 50 %}<a class="btn" href="?source={{ f.source }}&type={{ f.type }}&kw={{ f.kw }}&page={{ f.page + 1 }}">{{ _("Next") }}</a>{% endif %}</div>
+{% else %}<div class="empty">{{ ui.icon("list", "ic big") }}<b>{{ _("No records") }}</b><p>{% if f.kw or f.type or f.source %}{{ _("Try other filters.") }}{% else %}{{ _("Add a data source on the Overview page first.") }}{% endif %}</p></div>{% endif %}
+{% endblock %}

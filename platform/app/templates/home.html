@@ -1,0 +1,43 @@
+{% extends "base.html" %}{% import "_icons.html" as ui %}{% block title %}{{ _("Overview") }}{% endblock %}
+{% block heading %}{{ _("Overview") }}{% endblock %}{% block sub %}{{ _("Status of every data source and what has come in so far") }}{% endblock %}
+{% block body %}
+{% if no_model %}<div class="card hero"><h3>{{ ui.icon("chip") }} {{ _("First step: pick a model for the assistant") }}</h3>
+  <p>{{ _("The assistant has no “brain” yet. On the Models page paste an API key for a cloud model (OpenRouter is the easiest: one key, many models), or download a local model.") }}</p>
+  <p><a class="btn primary" href="/models">{{ _("Choose a model") }}</a></p></div>{% endif %}
+{% if problems %}<a class="card healthbar" href="/health">{{ ui.icon("pulse") }}<span><b>{{ _("{n} problem(s)", n=problems|length) }}</b>: {{ problems|map(attribute="title")|join(" · ") }}</span></a>{% endif %}
+{% set ST = {'run': _('Running'), 'off': _('Off'), 'bad': _('Error'), 'ok': _('OK'), 'idle': _('Not run yet')} %}
+<div class="tiles">
+  <a class="tile" href="/records?type=mail">{{ ui.icon("mail") }}<b>{{ "{:,}".format(counts.mail) }}</b><span>{{ _("e-mails") }}</span></a>
+  <a class="tile" href="/records?type=chat">{{ ui.icon("chat") }}<b>{{ "{:,}".format(counts.chat) }}</b><span>{{ _("chat messages") }}</span></a>
+  <a class="tile" href="/records">{{ ui.icon("list") }}<b>{{ "{:,}".format(counts.records) }}</b><span>{{ _("records in total") }}</span></a>
+  <a class="tile" href="/finance">{{ ui.icon("bank") }}<b>{{ counts.accounts }}</b><span>{{ _("accounts · {n} transactions", n="{:,}".format(counts.tx)) }}</span></a>
+  <div class="tile">{{ ui.icon("people") }}<b>{{ "{:,}".format(counts.people) }}</b><span>{{ _("contacts") }}</span></div>
+</div>
+
+<section><h2>{{ _("Data sources") }}</h2>
+{% if not connectors %}
+<div class="empty">{{ ui.icon("plug", "ic big") }}<b>{{ _("No data sources yet") }}</b><p>{{ _("Pick one below to start. An e-mail account is a good first one.") }}</p></div>
+{% else %}
+<div class="cards">{% for c in connectors %}
+  {% set st = 'run' if c.running else ('off' if not c.enabled else ('bad' if c.last_error else ('ok' if c.last_ok_at else 'idle'))) %}
+  <a class="card src" href="/connectors/{{ c.id }}">
+    <div class="src-top"><span class="kind k-{{ c.kind }}">{{ ui.icon(ui.KIND_ICON.get(c.kind, 'plug')) }}</span>
+      <span class="badge {{ st }}"><i></i>{{ ST[st] }}</span></div>
+    <b class="src-name">{{ c.name }}</b><span class="muted">{{ _(c.label) }}</span>
+    <div class="src-meta">
+      {% if c.last_ok_at %}{{ _("Last success {t}", t=c.last_ok_at.astimezone().strftime('%m-%d %H:%M')) }}{% else %}{{ _("Has not succeeded yet") }}{% endif %}
+      · {% if c.interval_min %}{{ _("every {n} min", n=c.interval_min) }}{% else %}{{ _("receives pushes") }}{% endif %}</div>
+    {% if c.last_error %}<div class="src-err">{{ c.last_error[:120] }}</div>{% endif %}
+  </a>{% endfor %}</div>
+{% endif %}</section>
+
+<section><h2>{{ _("Add a data source") }}</h2><p class="muted">{{ _("You can add each kind several times, e.g. once per mailbox.") }} {{ _("Bank or card statements you download yourself go in Money → Import statements.") }}</p>
+<div class="cards add">{% for k, cls in kinds.items() %}
+  {% set n = connectors | selectattr('kind', 'equalto', k) | list | length %}
+  <div class="card addcard">
+    <span class="kind k-{{ k }}">{{ ui.icon(ui.KIND_ICON.get(k, 'plug')) }}</span>
+    <div><b>{{ _(cls.label) }}</b><p class="muted">{{ _(cls.description) }}</p>
+    <div class="row"><a class="btn primary sm" href="/connectors/new?kind={{ k }}">{{ ui.icon("plus") }}{{ _("Add") }}{% if n %} {{ _("({n} already)", n=n) }}{% endif %}</a>
+    <a class="btn ghost sm" href="/help/{{ k }}">{{ _("Help") }}</a></div></div>
+  </div>{% endfor %}</div></section>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "help/_layout.html" %}{% block help %}
+<p>The ingest API gives other programs a private address to send data to. Anything that can make an HTTP request can use it: an iPhone Shortcut forwarding texts, a script, n8n, Zapier-style tools.</p>
+<h3>Steps</h3>
+<ol><li>Overview → “Ingest API”. <b>Source name</b>: a short name in letters (<code>sms</code>, <code>notes</code> …). Tick Enabled, save.</li>
+<li>The page shows the <b>ingest URL</b>. It contains the key: keep it private. Make one per use so you can switch each off separately.</li>
+<li>Send JSON as in the example on that page.</li></ol>
+<h3>Format</h3>
+<ul><li><code>records</code>: messages and notes. <code>source_object_id</code> is required; sending the same id again overwrites (no duplicates).</li>
+<li><code>transactions</code>: <code>account</code> (name) and <code>external_id</code> are required; spending is negative.</li>
+<li>Times in ISO format, e.g. <code>2026-12-05T09:00:00-08:00</code>.</li></ul>
+<h3>Example: forward texts with an iPhone Shortcut</h3>
+<ol><li>Shortcuts → Automation → Message → when a message arrives → Run.</li>
+<li>Add “Get Contents of URL”: method POST, the ingest URL, request body JSON with a <code>records</code> array (sender, text, time, an id).</li></ol>
+{% endblock %}

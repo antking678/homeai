@@ -1,0 +1,11 @@
+[Unit]
+Description=Push the platform's current address to the phone after boot
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/ai-announce.sh
+
+[Install]
+WantedBy=multi-user.target

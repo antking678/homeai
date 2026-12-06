@@ -1,0 +1,67 @@
+{% extends "base.html" %}{% import "_icons.html" as ui %}{% block title %}{{ _("Import statements") }}{% endblock %}
+{% block heading %}<a class="backlink" href="/finance">{{ ui.icon("back") }}</a>{{ _("Import statements") }}{% endblock %}
+{% block sub %}{{ _("Transaction files you download from your bank, card or wallet. Overlapping files are fine: duplicates are skipped.") }}{% endblock %}
+{% block body %}
+{% macro account_fields(prefix) %}
+  <label class="fld"><span>{{ _("Which account is this?") }}</span>
+    <select name="account"><option value="">{{ _("Detect from the file / new account") }}</option>
+      {% for a in choosable %}<option value="{{ a.id }}">{{ a.name }}{% if a.until %} · {{ _("up to {d}", d=a.until) }}{% endif %}</option>{% endfor %}</select>
+    <small>{{ _("OFX/QFX files name their account themselves. For CSV pick the account, or leave it and type a name below.") }}</small></label>
+  <label class="fld"><span>{{ _("New account name (optional)") }}</span><input name="new_name" placeholder="{{ _('e.g. Chase Sapphire …1234') }}" maxlength="80"></label>
+  <label class="fld"><span>{{ _("Sign of amounts (CSV only)") }}</span><select name="flip">
+    <option value="auto">{{ _("Detect automatically") }}</option>
+    <option value="yes">{{ _("Charges are positive numbers in this file (Amex, Discover …)") }}</option>
+    <option value="no">{{ _("Charges are negative numbers in this file") }}</option></select></label>
+{% endmacro %}
+
+{% set pending = files|selectattr("status", "equalto", "pending")|list %}
+{% if pending %}<section><h2>{{ ui.icon("mail") }} {{ _("Waiting for you") }}</h2>
+{% for f in pending %}<form method="post" action="/bills/{{ f.id }}/import" class="card form">
+  <div><b>{{ f.filename }}</b><br><small class="muted">{{ f.created_at.astimezone().strftime('%m-%d %H:%M') }} · {{ _("from e-mail") if f.origin == 'mail' else _("uploaded") }}{% if f.message %} · <span class="bad">{{ f.message }}</span>{% endif %}</small></div>
+  <div class="row2">{{ account_fields('p') }}
+    <label class="fld"><span>{{ _("Zip password (only if it has one)") }}</span><input name="password" autocomplete="off"></label></div>
+  <div class="form-foot row"><button class="btn primary">{{ ui.icon("check") }}{{ _("Import") }}</button></div></form>
+<form method="post" action="/bills/{{ f.id }}/delete" class="inline"><button class="btn ghost sm danger">{{ _("Discard this file") }}</button></form>{% endfor %}</section>{% endif %}
+
+<form method="post" action="/bills/upload" enctype="multipart/form-data" class="card form">
+  <h3>{{ ui.icon("download") }} {{ _("Upload a file") }}</h3>
+  <label class="fld"><span>{{ _("Statement file") }}</span><input type="file" name="file" accept=".csv,.ofx,.qfx,.qbo,.zip,.xlsx" required>
+    <small>{{ _("OFX, QFX (Quicken), QBO (QuickBooks) or CSV. Zips are fine too.") }}</small></label>
+  <div class="row2">{{ account_fields('u') }}
+    <label class="fld"><span>{{ _("Zip password (only if it has one)") }}</span><input name="password" autocomplete="off"></label></div>
+  <div class="form-foot"><button class="btn primary">{{ ui.icon("check") }}{{ _("Import") }}</button></div></form>
+
+<div class="cards">
+  <div class="card"><h3>{{ _("Where to get the file") }}</h3>
+    <ol class="small"><li>{{ _("Sign in to your bank or card website (the desktop site has more options than the app).") }}</li>
+      <li>{{ _("Open the account → Activity / Transactions → Download (sometimes “Export”).") }}</li>
+      <li>{{ _("Choose a date range (the first time, a year is good).") }}</li>
+      <li>{{ _("Format: pick OFX, QFX / Quicken or QBO / QuickBooks if offered; otherwise CSV / spreadsheet.") }}</li>
+      <li>{{ _("Upload it here. Next month, download again; overlaps are skipped.") }}</li></ol>
+    <p class="muted small">{{ _("Tip: OFX/QFX is better than CSV: it names the account and gives every transaction a unique id.") }} <a href="/help/bills">{{ _("Bank-by-bank help") }}</a></p></div>
+  <div class="card"><h3>{{ _("Rather not download files?") }}</h3>
+    <p class="small">{{ _("SimpleFIN Bridge (about $15/year) syncs most US and Canadian banks and cards automatically, read-only.") }}</p>
+    <p><a class="btn sm" href="/connectors/new?kind=simplefin_bank">{{ ui.icon("plus") }}{{ _("Add bank sync (SimpleFIN)") }}</a></p>
+    <p class="muted small">{{ _("Use one or the other for each account; importing an account that SimpleFIN also syncs would count it twice.") }}</p>
+    <p class="muted small">{{ _("Also recognised: Alipay and WeChat Pay “personal reconciliation” exports, including their password zips.") }}</p></div>
+</div>
+
+{% if accounts %}<section><h2>{{ _("Imported accounts") }}</h2><div class="card flush"><table class="tbl"><tbody>
+{% for a in accounts %}<tr><td><form method="post" action="/bills/account/{{ a.id }}" class="row"><input name="name" value="{{ a.name }}" maxlength="80" style="flex:1"><button class="btn ghost sm" name="action" value="rename">{{ _("Rename") }}</button></form>
+  <small class="muted">{{ a.org }} · {{ a.currency }}{% if a.import_flip %} · {{ _("charges were positive in the file") }}{% endif %}</small></td>
+  <td class="muted nowrap">{{ _("{n} transactions", n=a.n) }}{% if a.since %}<br>{{ a.since }} ~ {{ a.until }}{% endif %}</td>
+  <td class="num"><form method="post" action="/bills/account/{{ a.id }}" class="inline" onsubmit="return confirm('{{ _('Delete this account and all its imported transactions?') }}')"><button class="btn ghost sm danger" name="action" value="delete">{{ _("Delete") }}</button></form></td></tr>{% endfor %}
+</tbody></table></div></section>{% endif %}
+
+<section><h2>{{ _("Import history") }}</h2>
+{% set done = files|rejectattr("status", "equalto", "pending")|list %}
+{% if done %}<div class="card flush"><table class="tbl"><tbody>
+{% for f in done %}<tr><td class="nowrap muted">{{ f.created_at.astimezone().strftime('%m-%d %H:%M') }}</td>
+  <td><b>{{ f.filename }}</b> <span class="chip">{{ _("e-mail") if f.origin == 'mail' else _("upload") }}</span>{% if f.kind %} <span class="chip">{{ f.kind|upper }}</span>{% endif %}
+    {% if f.status == 'imported' %}<span class="chip okc">{{ _("Imported") }}</span>{% if f.stats.period %} <span class="muted">{{ f.stats.period[0] }} ~ {{ f.stats.period[1] }}</span>{% endif %}<br><small class="muted">{{ f.summary }}</small>
+    {% else %}<span class="chip badc">{{ _("Failed") }}</span><br><small class="bad">{{ f.message }}</small>{% endif %}</td>
+  <td class="num"><form method="post" action="/bills/{{ f.id }}/delete" class="inline" onsubmit="return confirm('{{ _('Delete this file? Imported transactions stay.') }}')"><button class="btn ghost sm danger">{{ _("Delete file") }}</button></form></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<div class="empty"><b>{{ _("Nothing imported yet") }}</b></div>{% endif %}</section>
+
+<div class="callout">{{ _("How it counts: money moving between your own accounts (card payments, transfers, wallet top-ups) is marked Transfer and is neither income nor spending. Refunds reduce spending. You can add your own rules on the Rules page, e.g. “Venmo from Mom is a gift, not income”.") }}</div>
+{% endblock %}

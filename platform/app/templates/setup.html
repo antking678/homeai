@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="{{ 'zh-CN' if lang() == 'zh' else 'en' }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ _("First run · set a password") }}</title><link rel="stylesheet" href="/static/style.css?v=7"></head>
+<body class="login-bg"><div class="login-card wide-card">
+<form method="post" action="/setup/lang" class="langsw">{% for code, name in LANGS.items() %}<button name="lang" value="{{ code }}" class="{{ 'on' if lang() == code }}">{{ name }}</button>{% endfor %}</form>
+<form method="post" action="/setup">
+<span class="logo big">AI</span><h1>{{ _("Welcome! First, set an admin password") }}</h1>
+<p class="sub">{{ _("You'll use it to sign in to this settings site.") }}</p>
+<label class="fld left"><span>{{ _("Setup code") }}</span>
+  <input name="code" value="{{ code or '' }}" placeholder="{{ _('old admin password') if legacy else _('e.g. 7KQF-M2XA') }}" autocomplete="off" required autofocus>
+  <small class="hint">{% if legacy %}{{ _("This machine was installed by an older version: enter the old admin password (ADMIN_PASSWORD in .env). It stops working once the new password is set.") }}{% else %}{{ _("Shown at the end of the install. Can't find it? Run homeai setup-code on this machine.") }}{% endif %}</small></label>
+<label class="fld left"><span>{{ _("New password") }}</span><input type="password" name="password" minlength="10" autocomplete="new-password" required>
+  <small class="hint">{{ _("At least {n} characters; mix letters, digits or symbols.", n=10) }}</small></label>
+<label class="fld left"><span>{{ _("Again") }}</span><input type="password" name="password2" minlength="10" autocomplete="new-password" required></label>
+<button class="btn primary wide">{{ _("Done, let me in") }}</button>
+{% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
+<p class="hint">{{ _("The setup code only works for this first password.") }}</p>
+</form></div></body></html>

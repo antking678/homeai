@@ -1,0 +1,42 @@
+{% extends "base.html" %}{% import "_icons.html" as ui %}{% block title %}{{ _("Security") }}{% endblock %}
+{% block heading %}{{ _("Security") }}{% endblock %}{% block sub %}{{ _("Password, backups and sign-in history") }}{% endblock %}
+{% block body %}
+<div class="split"><div>
+<form method="post" action="/security/password" class="card">
+  <h3>{{ _("Change the admin password") }}</h3>
+  <p class="muted">{{ _("Last set: {t}. Other devices will have to sign in again.", t=set_at.replace('T', ' ')[:16] if set_at else '—') }}</p>
+  <label class="fld"><span>{{ _("Current password") }}</span><input type="password" name="current" autocomplete="current-password" required></label>
+  <label class="fld"><span>{{ _("New password") }}</span><input type="password" name="password" minlength="{{ min_len }}" autocomplete="new-password" required>
+    <small class="muted">{{ _("At least {n} characters; mix letters, digits or symbols.", n=min_len) }}</small></label>
+  <label class="fld"><span>{{ _("Again") }}</span><input type="password" name="password2" minlength="{{ min_len }}" autocomplete="new-password" required></label>
+  <div class="form-foot"><button class="btn primary">{{ ui.icon("check") }}{{ _("Change") }}</button></div>
+</form>
+<div class="card"><h3>{{ _("Backups") }}</h3>
+  {% if backup %}<p>{{ _("Last backup:") }} <b>{{ backup.at.replace('T', ' ')[:16] }}</b> ·
+    {% if backup.ok %}<span class="chip okc">{{ _("OK") }}</span> {{ (backup.size / 1048576)|round(1) }} MB{% else %}<span class="chip badc">{{ _("Failed") }}</span> {{ backup.error }}{% endif %}</p>
+  <p class="muted">{{ _("Location:") }} <code>{{ backup.dest }}</code>. {{ _("Made every day at 03:30, encrypted, kept 14 days.") }}</p>
+  {% else %}<p class="muted">{{ _("No backup yet. One runs every day at 03:30; run homeai backup on this machine to make one now.") }}</p>{% endif %}
+  <p class="muted">{{ _("Backups are encrypted with the backup key shown at the end of the install (or run homeai backup-key). Write it down somewhere other than this machine: if the machine dies, only the key opens the backups. Best keep backups on an external drive or a synced cloud folder (BACKUP_DIR in .env).") }}</p>
+</div>
+<div class="card" id="cert"><h3>{{ _("Get rid of the browser's “not secure” warning") }}</h3>
+  <p class="muted">{{ _("This machine encrypts connections with its own certificate, which browsers don't know, so they warn the first time. Install the root certificate once on each device you use:") }}</p>
+  <p><a class="btn" href="/ca.crt" download="homeai-root.crt">{{ ui.icon("download") }}{{ _("Download root certificate") }}</a></p>
+  <ul class="muted small">
+    <li><b>iPhone / iPad</b>: {{ _("download in Safari → Settings → Profile Downloaded → Install; then Settings → General → About → Certificate Trust Settings, turn it on.") }}</li>
+    <li><b>Mac</b>: {{ _("double-click → find it in Keychain Access → Get Info → Trust → Always Trust.") }}</li>
+    <li><b>Windows</b>: {{ _("double-click → Install Certificate → Local Machine → “Trusted Root Certification Authorities”.") }}</li>
+    <li><b>Android</b>: {{ _("Settings → Security → Encryption & credentials → Install a certificate → CA certificate.") }}</li></ul>
+  <p class="muted small">{{ _("Remote access through Tailscale uses a real certificate; no need for this there.") }}</p>
+</div>
+<div class="card"><h3>{{ _("Forgot the password?") }}</h3>
+  <p class="muted">{{ _("On this machine (keyboard or SSH) run homeai reset-password. It clears the password and shows a new setup code; then set a new password in the browser. Only someone who can operate this machine can do it.") }}</p></div>
+</div>
+<div class="card"><h3>{{ _("Recent sign-ins and security events") }}</h3>
+  {% set NAMES = {"login": _("Sign-in"), "login_failed": _("Wrong password"), "password_set": _("Password set"), "password_changed": _("Password changed"),
+                  "password_change_failed": _("Password change failed"), "setup_code_wrong": _("Wrong setup code"), "password_reset": _("Password reset on the machine")} %}
+  {% if log %}<table class="tbl"><tr><th>{{ _("Time") }}</th><th>{{ _("Event") }}</th><th>{{ _("From") }}</th><th>{{ _("Details") }}</th></tr>
+  {% for r in log %}<tr class="{{ 'bad-row' if r.action.endswith('failed') or r.action.endswith('wrong') }}"><td class="nowrap">{{ r.at.astimezone().strftime('%m-%d %H:%M') }}</td>
+    <td>{{ NAMES.get(r.action, r.action) }}</td><td class="muted">{{ r.ip or _('this machine') }}</td><td class="muted small">{{ r.detail or '' }}</td></tr>{% endfor %}</table>
+  {% else %}<p class="muted">{{ _("Nothing yet.") }}</p>{% endif %}
+</div></div>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "help/_layout.html" %}{% block help %}
+<p>这个平台由两部分组成：</p>
+<table><tr><th>地址</th><th>是什么</th><th>用来做什么</th></tr>
+<tr><td><code>https://{{ host }}/</code></td><td>数据与设置（本页面）</td><td>把邮箱、银行、微信等数据接进来，查看数据，设置助理、模型、推送，和助理对话</td></tr>
+<tr><td><code>https://{{ host }}/openclaw/</code></td><td>OpenClaw 控制台</td><td>高级：管理智能体、接 Telegram/WhatsApp 等聊天软件（左下角「打开 OpenClaw」，要先登录本页）</td></tr></table>
+<h3>第一次使用，按这个顺序</h3>
+<ol>
+<li><b>接邮箱</b>：「连接」→「＋ 个人邮箱」，看 <a href="/help/imap_mail">邮箱接入教程</a>。有几个邮箱就加几次。</li>
+<li><b>接银行</b>（可选）：用 <a href="/help/simplefin_bank">SimpleFIN 自动同步</a>，或者 <a href="/help/bills">导入下载的账单文件</a>。</li>
+<li><b>接微信</b>（可选）：需要一台 iPad 用数据线接在这台电脑上，看 <a href="/help/ipad_wechat">微信教程</a>。</li>
+<li>过几分钟到 <a href="/records">记录</a> / <a href="/finance">流水</a> 页确认数据进来了。</li>
+<li><b>设置推送</b>：在「<a href="/notify">推送</a>」页添加 ntfy（安卓、iPhone 都行）或 Bark（iPhone），晨报和提醒都靠它。</li>
+<li><b>设置助理</b>：在「<a href="/assistant">助理</a>」页起名字、选风格、介绍你自己，打开晨报。看 <a href="/help/assistant">助理教程</a>。</li>
+<li><b>选模型</b>：在「<a href="/models">模型</a>」页填一个云端模型的 Key（OpenRouter 最省事，一个 Key 用很多模型；在中国大陆用 DeepSeek 或通义千问）。有显卡也可以下载本地模型。</li>
+<li>之后在「<a href="/chat">对话</a>」页直接问助理，比如「这周有哪些邮件要回复」「上个月在餐厅花了多少」「明天三点提醒我开会」。</li></ol>
+<h3>几个原则</h3>
+<ul><li><b>只接个人账号。</b>公司的邮箱、聊天、任务系统属于公司，接进私人平台违反公司规定，不要接。</li>
+<li>所有接入都是<b>只读</b>的：不会删邮件、不会标已读、不能转账、不会改 iPad 上的任何东西。</li>
+<li>密码、授权码只存在这台机器上，页面上显示为 ••••••。</li></ul>
+<h3>遇到问题</h3>
+<ul><li>每个数据源页面下方有「运行记录」，失败原因会直接写出来。</li>
+<li>在这台机器上运行 <code>homeai status</code> 看各服务是否正常，<code>homeai logs</code> 看日志。</li>
+<li>装了 Claude Code 的话：在终端进入安装目录（默认 <code>~/homeai</code>）运行 <code>claude</code>，把问题描述给它，它能查日志、改配置（目录里的 CLAUDE.md 告诉它这套系统怎么组织）。</li></ul>
+{% endblock %}

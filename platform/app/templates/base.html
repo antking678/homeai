@@ -1,0 +1,24 @@
+{% import "_icons.html" as ui %}<!DOCTYPE html>
+<html lang="{{ 'zh-CN' if lang() == 'zh' else 'en' }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}{{ _("Home") }}{% endblock %} · HomeAI</title><link rel="stylesheet" href="/static/style.css?v=9"></head>
+<body>{% set nav = [("/", "home", _("Overview")), ("/chat", "chat", _("Chat")), ("/channels", "send", _("Chat apps")), ("/tasks", "check", _("Tasks")), ("/records", "list", _("Records")), ("/finance", "wallet", _("Money")), ("/assistant", "bot", _("Assistant")), ("/rules", "scroll", _("Rules")), ("/models", "chip", _("Models")), ("/notify", "bell", _("Notifications")), ("/security", "lock", _("Security")), ("/health", "pulse", _("Health")), ("/help", "book", _("Help"))] %}
+{% set path = request.url.path %}
+<div class="shell">
+<aside class="side">
+  <a class="brand" href="/"><span class="logo">AI</span><span><b>HomeAI</b><small>{{ _("Your data, your assistant") }}</small></span></a>
+  <nav>{% for href, ic, label in nav %}
+    <a href="{{ href }}" class="{{ 'on' if (href == '/' and (path == '/' or path.startswith('/connectors'))) or (href != '/' and path.startswith(href)) or (href == '/finance' and path.startswith('/bills')) }}">{{ ui.icon(ic) }}<span>{{ label }}</span></a>
+  {% endfor %}</nav>
+  <div class="side-foot">
+    <form method="post" action="/lang" class="langsw"><input type="hidden" name="back" value="{{ request.url.path }}">
+      {% for code, name in LANGS.items() %}<button name="lang" value="{{ code }}" class="{{ 'on' if lang() == code }}">{{ name }}</button>{% endfor %}</form>
+    <a href="/openclaw-open" target="_blank">{{ ui.icon("bot") }}<span>{{ _("Open OpenClaw") }}</span></a>
+    <a href="/logout">{{ ui.icon("out") }}<span>{{ _("Sign out") }}</span></a>
+  </div>
+</aside>
+<main class="main">
+  <header class="phead"><div><h1>{% block heading %}{% endblock %}</h1><p class="sub">{% block sub %}{% endblock %}</p></div>
+    <div class="phead-act">{% block actions %}{% endblock %}{% if help and not topics %}<a class="btn ghost" href="/help/{{ help }}">{{ ui.icon("book") }}{{ _("Help for this page") }}</a>{% endif %}</div></header>
+  {% if msg %}<div class="flash {{ 'bad' if msg is bad_msg else '' }}">{{ msg }}</div>{% endif %}
+  {% block body %}{% endblock %}
+</main></div></body></html>

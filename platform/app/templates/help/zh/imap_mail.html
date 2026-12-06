@@ -1,0 +1,43 @@
+{% extends "help/_layout.html" %}{% block help %}
+<p>邮箱通过 IMAP 接入，用的是<b>授权码 / 应用专用密码</b>，不是平时的登录密码。每个邮箱单独添加一次，可以加任意多个。</p>
+<h3>通用步骤</h3>
+<ol><li>按下面对应邮箱的说明，先拿到授权码。</li>
+<li>「连接」→「＋ 个人邮箱（IMAP）」。</li>
+<li>邮箱类型选对应的，填<b>邮箱地址</b>和<b>授权码</b>（服务器、端口不用填）。</li>
+<li>保存 → 测试连接。成功后会列出邮箱里有哪些文件夹。</li>
+<li>勾选启用 → 保存。第一次会收取最近 30 天（可改），之后每 10 分钟收一次新邮件。</li></ol>
+
+<h3 id="gmail">Gmail</h3>
+<ol><li>打开 <a href="https://myaccount.google.com/security" target="_blank">Google 账号 → 安全</a>，确认<b>两步验证</b>已开启（没开就先开，应用专用密码依赖它）。</li>
+<li>打开 <a href="https://myaccount.google.com/apppasswords" target="_blank">myaccount.google.com/apppasswords</a>，名字随便填（如「AI平台」），点创建。</li>
+<li>页面会显示一个 16 位的密码（形如 <code>abcd efgh ijkl mnop</code>），整串复制，空格带不带都行。这个密码只显示一次。</li>
+<li>邮箱类型选 <b>Gmail</b>，填完整的 Gmail 地址和这个密码。</li></ol>
+<div class="note">Gmail 的 IMAP 默认就是开着的，不用另外设置。如果找不到「应用专用密码」：通常是两步验证没开；如果是公司/学校的 Google 账号，可能被管理员禁用了（这类账号本来也不该接）。<br>
+文件夹：默认只收「INBOX」（收件箱）。想收全部邮件可以填 <code>[Gmail]/All Mail</code>；如果 Gmail 是中文界面，名字会是中文，以测试连接列出的为准。</div>
+
+<h3 id="qq">QQ 邮箱</h3>
+<ol><li>网页登录 QQ 邮箱 →「设置」→「账号与安全」→「安全设置」。</li>
+<li>找到「POP3/IMAP/SMTP/Exchange/CardDAV 服务」，开启 <b>IMAP/SMTP 服务</b>，按提示用手机验证。</li>
+<li>生成<b>授权码</b>（16 位字母），复制。</li>
+<li>邮箱类型选 <b>QQ 邮箱</b>，地址填 <code>xxx@qq.com</code>。</li></ol>
+
+<h3 id="163">163 / 126 邮箱</h3>
+<ol><li>网页登录 →「设置」→「POP3/SMTP/IMAP」。</li>
+<li>开启 <b>IMAP/SMTP 服务</b>，手机验证后会显示<b>授权码</b>（只显示一次，记下来）。</li>
+<li>邮箱类型选 163 或 126。</li></ol>
+
+<h3 id="icloud">iCloud 邮箱</h3>
+<ol><li>打开 <a href="https://account.apple.com" target="_blank">account.apple.com</a> 登录 →「登录与安全」→「App 专用密码」→ 生成。</li>
+<li>邮箱类型选 <b>iCloud</b>，地址填 <code>xxx@icloud.com</code>（或 @me.com），密码填刚生成的那串。</li></ol>
+
+<h3 id="outlook">Outlook / Hotmail / Live</h3>
+<div class="note">微软已关闭个人邮箱的密码登录（只允许 OAuth），所以目前<b>不能直接接入</b>。替代办法：在 Outlook 网页版「设置 → 邮件 → 转发」里，把邮件自动转发到一个已接入的 Gmail/QQ 邮箱。</div>
+
+<h3 id="other">其他邮箱</h3>
+<p>邮箱类型选「其他」，填服务商提供的 IMAP 服务器地址（一般是 <code>imap.xxx.com</code>）和端口 993。</p>
+
+<h3>常见报错</h3>
+<table><tr><td>登录失败</td><td>授权码错了，或邮箱里没开 IMAP；QQ/163 也可能是登录太频繁，等几分钟再试</td></tr>
+<tr><td>打不开文件夹</td><td>文件夹名字写错，先只填 <code>INBOX</code>，看测试结果里列出的文件夹名再改</td></tr>
+<tr><td>连不上服务器</td><td>网络问题，或「其他」类型的服务器地址填错</td></tr></table>
+{% endblock %}

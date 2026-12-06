@@ -1,0 +1,12 @@
+{% extends "help/_layout.html" %}{% block help %}
+<p>The <a href="/security">Security</a> page manages the admin password and shows who signed in when.</p>
+<h3>First visit</h3>
+<p>The first time, you enter the <b>setup code</b> and choose an admin password. The code is shown at the end of the install, or run <code>homeai setup-code</code> on the machine. It stops someone else on the same Wi-Fi from claiming the box before you.</p>
+<h3>Password rules</h3>
+<ul><li>At least 10 characters, not only digits or only lowercase letters.</li><li>5 wrong tries from one place locks it for 10 minutes.</li>
+<li>A sign-in lasts 14 days. Changing the password signs out every other device.</li></ul>
+<h3>Forgot it</h3>
+<p>Run <code>homeai reset-password</code> on the machine and set a new one in the browser. No data is lost.</p>
+<h3>Sign-in history</h3>
+<p>Every sign-in, wrong password and change is logged with time and address. Unknown addresses trying passwords mean someone is guessing: pick a stronger password and make sure the site isn't exposed to the internet (remote access should go through Tailscale).</p>
+{% endblock %}

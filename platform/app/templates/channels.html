@@ -1,0 +1,104 @@
+{% extends "base.html" %}{% import "_icons.html" as ui %}{% block title %}{{ _("Chat apps") }}{% endblock %}
+{% block heading %}{{ _("Chat apps") }}{% endblock %}
+{% block sub %}{{ _("Talk to your assistant from the chat apps you already use. Only you can reach it: no strangers, no groups.") }}{% endblock %}
+{% block body %}
+{% if rpc_error %}<div class="callout bad">{{ rpc_error }}</div>{% endif %}
+{% set S = {"on": ("ok", _("Connected")), "starting": ("run", _("Starting…")), "error": ("bad", _("Error")), "link": ("run", _("Waiting for the QR scan")), "off": ("off", _("Not connected"))} %}
+
+{% for it in items %}
+<details class="card chan" id="{{ it.id }}" {{ 'open' if open == it.id or (not open and not it.on and loop.first) }}>
+  <summary><span class="kind">{{ ui.icon(it.icon) }}</span><b>{{ it.label }}</b>
+    <span class="badge {{ S[it.state][0] }}" data-ch="{{ it.id }}"><i></i>{{ S[it.state][1] }}</span>
+    {% if it.on %}<span class="muted small">{{ _("only {o}", o=it.owner) }}</span>{% endif %}</summary>
+  <p class="muted">{{ _(it.desc) }}</p>
+  {% if it.error %}<p class="bad small">{{ it.error }}</p>{% endif %}
+
+  {% if it.id == "telegram" %}
+  {% if not it.on %}
+  <ol class="steps">
+    <li>{{ _("In Telegram, open") }} <a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a>{{ _(", send /newbot, and pick a name and a username ending in “bot”.") }}</li>
+    <li>{{ _("BotFather replies with a token. Paste it here:") }}
+      <form method="post" action="/channels/telegram/token" class="row"><input name="token" placeholder="123456789:AAH…" autocomplete="off" required style="flex:1">
+        <button class="btn primary">{{ _("Check") }}</button></form></li>
+    <li>{% if tg_bot %}{{ _("Open") }} <a href="https://t.me/{{ tg_bot }}" target="_blank" rel="noopener"><b>@{{ tg_bot }}</b></a> {{ _("and send it any message, e.g. “hi”. Then pick yourself below:") }}
+      <div id="tgwho" class="stack"><span class="muted">{{ _("Waiting for your message…") }}</span></div>
+      {% else %}{{ _("Send your bot a message so it knows who you are.") }}{% endif %}</li>
+  </ol>
+  {% else %}
+  <p>{{ _("Your bot:") }} {% if tg_bot %}<a href="https://t.me/{{ tg_bot }}" target="_blank" rel="noopener">@{{ tg_bot }}</a>{% else %}—{% endif %}</p>
+  {% endif %}
+
+  {% elif it.id == "whatsapp" %}
+  {% if not it.on or it.state != "on" %}
+  <form method="post" action="/channels/whatsapp/setup" class="form">
+    <label class="fld"><span>{{ _("Which WhatsApp account will the assistant use?") }}</span>
+      <select name="mode"><option value="own" {{ 'selected' if wa.selfChatMode != false }}>{{ _("My own number: I chat with it in “Message yourself”") }}</option>
+        <option value="separate" {{ 'selected' if wa.selfChatMode == false }}>{{ _("A separate number just for the assistant (a second phone or SIM)") }}</option></select>
+      <small>{{ _("With your own number the assistant can see that your WhatsApp is linked, but it only reads and answers your “Message yourself” chat.") }}</small></label>
+    <label class="fld"><span>{{ _("Your own phone number") }}</span><input name="number" value="{{ (wa.allowFrom or [''])[0] }}" placeholder="+1 415 555 0123" required>
+      <small>{{ _("With the country code. The assistant answers only this number.") }}</small></label>
+    <div class="form-foot"><button class="btn {{ 'primary' if not it.on }}">{{ _("Save") }}</button></div></form>
+  {% if it.on %}
+  <div class="qrbox"><p><b>{{ _("Step 2: link WhatsApp") }}</b><br>{{ _("Open the QR code, then on the phone with the assistant's WhatsApp go to Settings → Linked devices → Link a device and scan it. This page updates when it's linked.") }}</p>
+    <a class="btn primary" href="/openclaw-open?to=channels" target="_blank" rel="noopener">{{ ui.icon("chat") }}{{ _("Show the QR code") }}</a>
+    <p class="muted small">{{ _("It opens the Channels page of the OpenClaw console: on the WhatsApp card, start the QR login.") }}</p></div>
+  {% endif %}
+  {% else %}
+  <p>{{ _("Linked. Open WhatsApp and message the assistant.") }}</p>
+  {% endif %}
+
+  {% elif it.id == "imessage" %}
+  <ol class="steps">
+    <li>{{ _("You need a Mac that stays on, signed in to Messages with an Apple ID of its own (not yours: you text that Apple ID from your iPhone). On it, turn on System Settings → General → Sharing → Remote Login, and in its ⓘ allow full disk access for remote users.") }}</li>
+    <li>{% if im_pub %}{{ _("In Terminal on that Mac, paste and run this (installs the imsg tool and lets this machine run only imsg there):") }}
+      <pre class="copy">{{ im_script }}</pre><button type="button" class="btn ghost sm" onclick="navigator.clipboard.writeText(this.previousElementSibling.textContent)">{{ _("Copy") }}</button>
+      {% else %}<form method="post" action="/channels/imessage/key" class="inline"><button class="btn">{{ _("Create the Mac setup command") }}</button></form>{% endif %}</li>
+    <li>{{ _("Tell this machine where the Mac is and who may text the assistant:") }}
+      <form method="post" action="/channels/imessage/setup" class="form">
+        <div class="row2"><label class="fld"><span>{{ _("Mac IP address") }}</span><input name="host" value="{{ im_host.host }}" placeholder="192.168.1.20" required>
+            <small>{{ _("Give the Mac a fixed address in your router (DHCP reservation), or use its Tailscale IP (100.x.x.x).") }}</small></label>
+          <label class="fld"><span>{{ _("Mac user name") }}</span><input name="user" value="{{ im_host.user }}" placeholder="alex" required></label></div>
+        <label class="fld"><span>{{ _("Your iPhone number or Apple ID e-mail") }}</span><input name="handles" value="{{ (im.allowFrom or [])|join(', ') }}" placeholder="+1 415 555 0123" required>
+          <small>{{ _("The assistant answers only these. Several are fine, separated by commas.") }}</small></label>
+        <div class="form-foot"><button class="btn primary">{{ _("Save") }}</button></div></form></li>
+  </ol>
+  <p class="muted small">{{ _("Basic texts work this way. If replies fail with “Not authorized to send Apple events”, see the help page.") }}</p>
+  {% endif %}
+
+  <div class="row">{% if it.on %}<form method="post" action="/channels/{{ it.id }}/off" class="inline" onsubmit="return confirm('{{ _('Disconnect {x}?', x=it.label) }}')"><button class="btn ghost sm danger">{{ _("Disconnect") }}</button></form>{% endif %}
+    <a class="btn ghost sm" href="/help/channels#{{ it.id }}">{{ _("Help") }}</a></div>
+</details>
+{% endfor %}
+<div class="callout">{{ _("Every app talks to the same assistant with the same model, rules and tools as the Chat page.") }}</div>
+
+<script>
+const T = {{ {"pick": _("This is me"), "none": _("No message yet. Send your bot a message; this list refreshes by itself.")}|tojson }};
+{% if tg_bot and not items[0].on %}
+async function tgWho() {
+  const box = document.getElementById('tgwho');
+  try {
+    const r = await (await fetch('/api/channels/telegram/who')).json();
+    if (!r.ok) { box.textContent = r.error; return; }
+    if (!r.people.length) { box.textContent = T.none; return setTimeout(tgWho, 3000); }
+    box.innerHTML = '';
+    for (const p of r.people) {
+      const f = document.createElement('form'); f.method = 'post'; f.action = '/channels/telegram/owner'; f.className = 'row';
+      f.innerHTML = '<input type="hidden" name="user_id"><span></span><button class="btn primary sm"></button>';
+      f.querySelector('input').value = p.id; f.querySelector('button').textContent = T.pick;
+      f.querySelector('span').textContent = p.name + (p.username ? ' (@' + p.username + ')' : '') + (p.text ? ' — “' + p.text + '”' : '');
+      box.appendChild(f);
+    }
+  } catch (e) { setTimeout(tgWho, 5000); }
+}
+tgWho();
+{% endif %}
+{% if items[1].on and items[1].state != "on" %}
+async function waPoll() {
+  try { const r = await (await fetch('/api/channels/status')).json();
+        const w = r.items.find(x => x.id === 'whatsapp'); if (w && w.state === 'on') { return location.replace('/channels?ch=whatsapp'); } } catch (e) {}
+  setTimeout(waPoll, 4000);
+}
+waPoll();
+{% endif %}
+</script>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "help/_layout.html" %}{% block help %}
+<p>For WeChat users: messages are read from a <b>local backup of an iPad (or iPhone)</b> plugged into this computer by cable. The computer backs it up every 15 minutes and the platform reads new messages from the backup. Everything is read-only.</p>
+<div class="note"><b>Optional and off by default.</b> Only for <b>your own</b> device and <b>your own</b> WeChat account. WeChat's terms discourage third-party access to its data; you judge the risk.</div>
+<h3>One-time setup (at this computer)</h3>
+<ol><li>Install the tools (skip if you chose WeChat during install): <code>sudo bash ~/homeai/host/ipad/install.sh</code></li>
+<li>Sign in to WeChat on the iPad (a spare iPad that stays plugged in works best).</li>
+<li>Connect it by cable; on the iPad tap <b>Trust</b> and enter its passcode.</li>
+<li><b>The backup must not be encrypted.</b> If “Encrypt local backup” was ever turned on in Finder/iTunes for this device, turn it off there first.</li>
+<li>Turn on automatic backups (no sudo): <code>systemctl --user enable --now ipad-backup.timer</code></li>
+<li>Here: Overview → “WeChat history” → Save → Test connection → Enabled → Save.</li></ol>
+<div class="note">The first backup is a full one and can take an hour or two; later ones are quick.</div>
+<h3>Without keeping the device plugged in</h3>
+<p>Make an <b>unencrypted</b> backup with Finder/iTunes on your Mac/PC and copy the whole backup folder (a long device id) into <code>~/homeai/data/ipad-backup/</code>. It won't update by itself.</p>
+{% endblock %}

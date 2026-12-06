@@ -1,0 +1,30 @@
+{% extends "help/_layout.html" %}{% block help %}
+<p>平台会把需要你注意的事推送到手机：晨报、到点提醒、紧急邮件、数据源出错等。推送渠道在「<a href="/notify">推送</a>」页添加，可以加多个。</p>
+<h3>消息级别</h3>
+<table><tr><td><b>一般</b></td><td>普通通知，正常提示</td></tr>
+<tr><td><b>重要</b></td><td>「时效性通知」，能穿透 iPhone 的专注模式</td></tr>
+<tr><td><b>紧急</b></td><td>免打扰时段也会推送；Bark 勾选「无视静音」后会响铃</td></tr></table>
+<p>每个渠道可以设<b>最低级别</b>（例如平板只收「重要」以上）和<b>免打扰时段</b>（例如 22 点到 7 点，期间只收紧急消息）。</p>
+
+<h3 id="bark">Bark（iPhone / iPad）</h3>
+<ol><li>在 App Store 搜索安装 <b>Bark</b>（图标是一个铃铛，免费），打开后允许通知。</li>
+<li>Bark 首页会显示一行类似 <code>https://api.day.app/AbCdEf123456/</code> 的地址，点它复制。<b>这串地址就是这台手机的收件地址，不要外传。</b></li>
+<li>这里：「推送」→「＋ Bark」，把地址整行粘贴到「Bark 推送地址」，名称写「我的 iPhone」→ 保存。</li>
+<li>点<b>发送测试</b>，手机应该马上收到「测试推送 ✅」。</li></ol>
+<p><b>加密（推荐）：</b>默认情况下推送内容会经过 Bark 的公共服务器。开启加密后，服务器只能看到密文：</p>
+<ol><li>Bark App →「设置」→「推送加密」：算法选 <b>AES128</b>，模式选 <b>CBC</b>，Key 和 IV 各填 16 个字母或数字（自己编，或点随机生成），保存。</li>
+<li>这里勾选「加密推送内容」，填入同样的 Key 和 IV → 保存 → 发送测试。能正常显示中文就说明两边一致；如果收到乱码或收不到，检查 Key/IV 是否完全一样。</li></ol>
+<div class="note">几台苹果设备就各装一次 Bark、各添加一个渠道。</div>
+
+<h3 id="ntfy">ntfy（安卓 / 通用）</h3>
+<ol><li>手机安装 <b>ntfy</b>（Google Play / F-Droid / App Store 都有）。</li>
+<li>自己起一个别人猜不到的主题名，比如 <code>homeai-k3x9q7mz</code>。公共服务器上的主题谁知道名字谁就能看，所以要够长、够随机。</li>
+<li>App 里点「+」订阅这个主题名（服务器用默认的 ntfy.sh）。</li>
+<li>这里：「推送」→「＋ ntfy」，填同样的主题名 → 保存 → 发送测试。</li></ol>
+
+<h3>其他程序怎么发推送</h3>
+<p>OpenClaw、定时任务或自己写的脚本，都可以调用平台的推送接口（需要 <code>.env</code> 里的 <code>PLATFORM_API_TOKEN</code>）：</p>
+<pre>curl -k -X POST https://{{ host }}/api/notify \
+  -H "Authorization: Bearer $PLATFORM_API_TOKEN" -H "Content-Type: application/json" \
+  -d '{"title":"标题","body":"内容","level":"important","group":"提醒"}'</pre>
+{% endblock %}

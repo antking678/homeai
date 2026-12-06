@@ -1,0 +1,16 @@
+{% extends "help/_layout.html" %}{% block help %}
+<p>The <a href="/rules">Rules</a> page holds standing rules the assistant follows in every conversation. They go into its instructions and apply from the next message.</p>
+<h3>Adding</h3>
+<ul><li><b>Tell the assistant</b>: “from now on …”, “always …”, “remember …”. It saves the rule (marked “by the assistant”).</li>
+<li><b>On the page</b>: write one in the box at the top, Add.</li></ul>
+<h3>Editing and deleting</h3>
+<ul><li><b>Edit</b>: the old version moves to History.</li>
+<li><b>Delete</b>: no longer followed; also kept in History.</li>
+<li>“Change that to …” to the assistant replaces the old rule; the old one goes to History.</li></ul>
+<h3>History</h3>
+<p>Deleted and older versions with when and why. <b>Restore</b> brings one back; if it had been replaced, the replacement is withdrawn so both are never active.</p>
+<h3>Good rules</h3>
+<ul><li>One thing per rule: in which situation, do what.</li>
+<li>Lasting habits only; one-off things are tasks.</li>
+<li>Too many rules contradict each other; delete the ones you don't need.</li></ul>
+{% endblock %}

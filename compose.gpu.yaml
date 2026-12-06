@@ -1,0 +1,10 @@
+# Added on machines with an NVIDIA card (the installer puts it in COMPOSE_FILE in .env)
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

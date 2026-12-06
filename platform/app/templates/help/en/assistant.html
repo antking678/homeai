@@ -1,0 +1,21 @@
+{% extends "help/_layout.html" %}{% block help %}
+<p>The <a href="/assistant">Assistant</a> page sets your assistant's name, manner, what it knows about you, and the morning brief.</p>
+<h3>First setup</h3>
+<ol><li><b>Name</b>: tap a suggestion or write your own; pick an emoji if you like.</li>
+<li><b>Manner</b>: concise, warm, lively or formal, or write your own.</li>
+<li><b>About you</b>: what it should call you, your work, who's in the family, the people you deal with. The clearer this is, the better it judges which mail matters.</li>
+<li><b>Save and apply</b>, then try it on <a href="/chat">Chat</a>.</li></ol>
+<p>The assistant replies in the language set at the bottom left (English or 中文), or in whatever language you write to it.</p>
+<h3>Rules</h3>
+<p>Say “from now on …”, “always …” or “remember …” and it saves a rule it follows every time, e.g. “From now on, mail from the school is always important” or “Remember: the credit card is due on the 25th”. See <a href="/help/rules">Rules help</a>.</p>
+<h3>Morning brief</h3>
+<ol><li>Turn on “Send a brief every morning”, pick the time, save.</li>
+<li>Press <b>Write one now</b>; about a minute later it reaches your phone.</li>
+<li>Not quite right? Change the format in plain words: “only schedule and to-dos”, “under 100 words”.</li></ol>
+<div class="note">The brief only covers what is connected: no mailbox, no mail section.</div>
+<h3>What it can and can't do</h3>
+<ul><li><b>Can</b>: search mail, chats and money; keep to-dos, events and reminders; push to your phone; remember your rules.</li>
+<li><b>Can't</b>: send e-mail or messages, pay, delete data. That's deliberate.</li></ul>
+<h3>Advanced: prompt files</h3>
+<p>Saving writes four files (AGENTS.md, SOUL.md, IDENTITY.md, USER.md) to the OpenClaw workspace <code>~/homeai/data/openclaw/workspace/</code>; hand edits there are overwritten. To change the structure, edit the templates in <code>~/homeai/platform/app/prompts/</code>.</p>
+{% endblock %}

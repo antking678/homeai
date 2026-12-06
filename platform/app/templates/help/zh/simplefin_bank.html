@@ -1,0 +1,15 @@
+{% extends "help/_layout.html" %}{% block help %}
+<p>银行和信用卡流水通过 <b>SimpleFIN Bridge</b> 只读获取。它是一个银行数据聚合服务（约 $15/年），支持大多数美国银行和信用卡。平台只能<b>读</b>余额和交易，不能转账。</p>
+<h3>步骤</h3>
+<ol><li>打开 <a href="https://beta-bridge.simplefin.org" target="_blank">beta-bridge.simplefin.org</a>，注册并订阅。</li>
+<li>在里面「Add Institution / 添加银行」，用网银账号登录授权，把要看的银行、信用卡都加上。</li>
+<li>点 <b>New App Connection</b>（新建应用连接），会得到一长串 <b>Setup Token</b>，复制。</li>
+<li>这里：「连接」→「＋ 银行流水（SimpleFIN）」，把 Setup Token 粘贴进去 → 保存。</li>
+<li>点<b>测试连接</b>：成功会列出所有账户。Setup Token 只能用一次，测试时会自动换成长期访问地址并保存。</li>
+<li>勾选启用 → 保存。第一次拉取最近 90 天，之后每 12 小时更新一次。</li></ol>
+<h3>说明</h3>
+<ul><li>原始数据会原样保存（只增不改），方便以后核对；整理后的账户和交易显示在<a href="/finance">流水</a>页。</li>
+<li>银行那边的数据一般每天更新 1 次，有的交易会先显示「待入账」。</li>
+<li>如果测试显示「访问被拒绝」：在 SimpleFIN 网站删除旧连接，重新生成 Setup Token 再填一次。</li>
+<li>SimpleFIN 不支持的银行：下载账单文件，<a href="/help/bills">导入</a>即可。同一个账户只用一种方式，否则会算两次。</li></ul>
+{% endblock %}

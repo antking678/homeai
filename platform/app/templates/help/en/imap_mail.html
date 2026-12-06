@@ -1,0 +1,37 @@
+{% extends "help/_layout.html" %}{% block help %}
+<p>Mail is read over IMAP with an <b>app password</b>, not your normal password. Add each mailbox separately, as many as you like.</p>
+<h3>Steps</h3>
+<ol><li>Create an app password for your provider (below).</li>
+<li>Overview → “Personal e-mail (IMAP)”.</li>
+<li>Pick the provider, enter the <b>address</b> and the <b>app password</b> (server and port are filled in for you).</li>
+<li>Save → Test connection. It lists the folders in the mailbox.</li>
+<li>Tick Enabled → Save. The first run reads the last 30 days (adjustable), then new mail every 10 minutes.</li></ol>
+
+<h3 id="gmail">Gmail</h3>
+<ol><li>At <a href="https://myaccount.google.com/security" target="_blank">Google Account → Security</a> make sure <b>2-Step Verification</b> is on (app passwords need it).</li>
+<li>Open <a href="https://myaccount.google.com/apppasswords" target="_blank">myaccount.google.com/apppasswords</a>, give it a name (e.g. “HomeAI”), Create.</li>
+<li>Copy the 16-letter password (<code>abcd efgh ijkl mnop</code>); spaces don't matter. It is shown only once.</li>
+<li>Provider <b>Gmail</b>, your full Gmail address and that password.</li></ol>
+<div class="note">IMAP is on by default in Gmail. No “App passwords” page? 2-Step Verification is off, or it's a work/school account whose admin disabled it (those shouldn't be connected anyway).<br>
+Folders: only INBOX by default. For everything use <code>[Gmail]/All Mail</code>; the test lists the exact names.</div>
+
+<h3 id="icloud">iCloud Mail</h3>
+<ol><li>Sign in at <a href="https://account.apple.com" target="_blank">account.apple.com</a> → Sign-In and Security → App-Specific Passwords → generate.</li>
+<li>Provider <b>iCloud</b>, address <code>you@icloud.com</code> (or @me.com), the generated password.</li></ol>
+
+<h3 id="yahoo">Yahoo Mail</h3>
+<ol><li>Yahoo Account Security → Generate app password (also under “Other ways to sign in”).</li>
+<li>Provider <b>Yahoo</b>, your address and that password.</li></ol>
+
+<h3 id="outlook">Outlook.com / Hotmail / Live</h3>
+<div class="note">Microsoft turned off password sign-in for personal mailboxes (OAuth only), so they <b>can't be connected directly yet</b>. Workaround: in Outlook on the web, Settings → Mail → Forwarding, forward to a Gmail or iCloud address you connect here.</div>
+
+<h3 id="other">Other providers</h3>
+<p>Choose “Other”, enter the IMAP server (usually <code>imap.example.com</code>) and port 993. Providers for Chinese mailboxes (QQ, 163, 126) are built in too; they call the app password 授权码.</p>
+
+<h3>Common errors</h3>
+<table><tr><td>Sign-in failed</td><td>Wrong app password, or IMAP is off for the mailbox</td></tr>
+<tr><td>Cannot open folder</td><td>The folder name is wrong; test with just <code>INBOX</code> and copy a name from the list</td></tr>
+<tr><td>Cannot reach server</td><td>Network trouble, or a wrong server for “Other”</td></tr></table>
+<p>Statement files that arrive as attachments (OFX/QFX/CSV) are picked up automatically and wait on <a href="/bills">Import statements</a>.</p>
+{% endblock %}

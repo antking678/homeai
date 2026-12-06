@@ -1,0 +1,9 @@
+{% extends "help/_layout.html" %}{% block help %}
+<p>「流水」页显示接入的银行/信用卡账户和最近的交易。</p>
+<ul><li>上面是账户列表和余额（余额时间是银行最后一次更新的时间），点某个账户只看它的交易。</li>
+<li>金额：<span class="neg">负数（红色）是支出</span>，<span class="pos">正数（绿色）是收入</span>。</li>
+<li>「待入账」表示银行还没正式记账，金额之后可能会变。</li>
+<li><b>转账</b>：自己账户之间的钱（比如还信用卡），灰色显示，不计入收支。</li>
+<li>数据来源：<a href="/help/simplefin_bank">银行自动同步</a> 或 <a href="/help/bills">导入账单文件</a>。</li></ul>
+<p>按月汇总、分类统计这类问题，可以直接在「<a href="/chat">对话</a>」页问助理。</p>
+{% endblock %}

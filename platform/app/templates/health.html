@@ -1,0 +1,49 @@
+{% extends "base.html" %}{% import "_icons.html" as ui %}{% block title %}{{ _("Health") }}{% endblock %}
+{% block heading %}{{ _("Health") }}{% endblock %}
+{% block sub %}{{ _("This machine checks itself every 5 minutes, fixes simple things on its own and tells you about the rest") }}{% endblock %}
+{% block actions %}<form method="post" action="/health/check" class="inline"><button class="btn">{{ ui.icon("refresh") }}{{ _("Check now") }}</button></form>{% endblock %}
+{% block body %}
+{% set real = issues|rejectattr("level", "equalto", "info")|list %}
+<div class="card hero {{ 'okbox' if not real }}">
+  {% if not real %}<h3>{{ ui.icon("check") }} {{ _("All good") }}</h3>
+  {% else %}<h3>{{ ui.icon("pulse") }} {{ _("{n} problem(s)", n=real|length) }}</h3>{% endif %}
+  <p class="muted">{% if host %}{{ _("Last check on this machine: {t}", t=host.at[11:16]) }} · {{ _("up {h} hours", h=host.uptime_h) }}{% else %}{{ _("The host check has not run yet.") }}{% endif %}</p>
+</div>
+
+{% if issues %}<section><h2>{{ _("Open problems") }}</h2>
+{% for i in issues %}<div class="card issue lv-{{ i.level }}">
+  <div class="row"><span class="chip {{ 'badc' if i.level == 'crit' else ('' if i.level == 'info' else 'warnc') }}">{{ _(LEVEL_NAMES[i.level]) }}</span><b>{{ i.title }}</b>
+    <span class="muted small">{{ _("since {t}", t=i.first_seen.astimezone().strftime('%m-%d %H:%M')) }}</span></div>
+  {% if i.detail %}<pre class="small">{{ i.detail }}</pre>{% endif %}
+  {% if i.fix_status %}<p class="small"><b>{{ _(FIX_NAMES[i.fix_status]) }}</b>{% if i.fix_report %}: {{ i.fix_report }}{% endif %}</p>{% endif %}
+  {% if i.key == "model" %}<a class="btn sm" href="/models">{{ _("Choose a model") }}</a>{% endif %}
+  {% if i.key == "reboot" %}<p class="muted small">{{ _("Restart the machine when convenient (sudo reboot). Everything starts again by itself.") }}</p>{% endif %}
+</div>{% endfor %}</section>{% endif %}
+
+<section><h2>{{ ui.icon("wrench") }} {{ _("Maintenance AI") }}</h2>
+<div class="card">
+{% if maint.ready %}
+  <p><span class="badge ok"><i></i>{{ _("On") }}</span> {{ _("Problems that don't clear up by themselves within 10 minutes are handed to Claude Code on this machine. It fixes what it safely can, and tells you when something needs you.") }}</p>
+  {% if maint.last.at %}<p class="muted small">{{ _("Last run: {t}", t=maint.last.at[:16]|replace('T', ' ')) }} · {{ maint.last.result or '' }}</p>{% endif %}
+{% else %}
+  <p><span class="badge off"><i></i>{{ _("Off") }}</span> {{ _("Optional. When on, problems that don't clear up by themselves are handed to Claude Code running on this machine, which investigates and fixes them like an on-call engineer, then reports here and in the morning brief.") }}</p>
+  <ol class="small">{% if not maint.installed %}<li>{{ _("On this machine install Claude Code:") }} <code>curl -fsSL https://claude.ai/install.sh | bash</code></li>
+    <li>{{ _("Run") }} <code>claude</code> {{ _("once and sign in (a Claude subscription or an Anthropic API key).") }}</li>{% endif %}
+    <li>{{ _("Run") }} <code>homeai maintainer on</code></li></ol>
+  <p class="muted small">{{ _("It works with full access to this machine's HomeAI folder and Docker, follows the rules in CLAUDE.md (backup first, verify after), and costs a little per run.") }}</p>
+{% endif %}
+</div></section>
+
+{% if host %}<section><h2>{{ _("This machine") }}</h2><div class="card flush"><table class="tbl"><tbody>
+{% for c in host.checks if c.level != 'info' or not c.ok %}<tr><td>{{ '✅' if c.ok else ('ℹ️' if c.level == 'info' else '❌') }}</td>
+  <td>{% set k = c.key.split(':') %}{% if k[0] == 'service' %}{{ _("Service: {s}", s=k[1]) }}{% elif k[0] == 'disk' %}{{ _("Disk ({p})", p=k[1]) }}{% else %}{{ {'docker': _('Docker'), 'memory': _('Memory'), 'reboot': _('Restart needed'), 'gpu': _('Graphics card')}.get(c.key, c.key) }}{% endif %}</td>
+  <td class="muted small">{% if c.data.used_pct is defined %}{{ _("{p}% used, {g} GB free", p=c.data.used_pct, g=c.data.free_gb) }}{% elif c.data.available_pct is defined %}{{ _("{p}% of {t} GB available", p=c.data.available_pct, t=c.data.total_gb) }}{% elif c.data.state is defined %}{{ c.data.state }}{% if c.data.health %} · {{ c.data.health }}{% endif %}{% endif %}</td></tr>{% endfor %}
+</tbody></table></div></section>{% endif %}
+
+<section><h2>{{ _("Last 7 days") }}</h2>
+<p class="muted">{{ _("{a} problems · {b} fixed automatically · {c} fixed by the maintenance AI · {d} needed you", a=week.opened, b=week.autofix, c=week.fixed, d=week.failed) }}</p>
+{% if events %}<div class="card flush"><table class="tbl"><tbody>
+{% for e in events %}<tr><td class="nowrap muted">{{ e.at.astimezone().strftime('%m-%d %H:%M') }}</td><td><span class="chip">{{ e.kind_name }}</span> {{ e.title }}
+  {% if e.text and e.kind != 'resolved' %}<br><small class="muted">{{ e.text[:300] }}</small>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="muted">{{ _("Nothing happened.") }}</p>{% endif %}</section>
+{% endblock %}
