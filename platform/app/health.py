@@ -77,6 +77,8 @@ def title(key: str, data: dict) -> str:
         return tr("Disk almost full ({p}% used, {g} GB free)", p=data.get("used_pct"), g=data.get("free_gb"))
     if kind == "source":
         return tr("Data source failing for hours: {n}", n=data.get("name", arg))
+    if key == "gpu:ollama":
+        return tr("Local models lost the graphics card and run slowly on the processor")
     if kind == "channel":
         return tr("Chat app not working: {n}", n=data.get("name", arg))
     return tr({

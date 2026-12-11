@@ -744,5 +744,6 @@
  "The assistant (OpenClaw) is not responding": "助理（OpenClaw）没有响应",
  "Backups are not working": "备份不正常",
  "The health check on this machine has stopped": "这台机器的体检停了",
- "The assistant has no model yet": "助理还没有选模型"
+ "The assistant has no model yet": "助理还没有选模型",
+ "Local models lost the graphics card and run slowly on the processor": "本地模型丢失了显卡，正在用 CPU 慢速运行"
 }

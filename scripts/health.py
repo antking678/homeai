@@ -151,6 +151,22 @@ def main(verbose=False) -> int:
     if "compose.gpu.yaml" in E.get("COMPOSE_FILE", ""):
         rc, out = run("nvidia-smi", "--query-gpu=name,temperature.gpu", "--format=csv,noheader", timeout=30)
         check("gpu", rc == 0, "warn", detail=out[-200:])
+        # The Ollama container can silently lose the card ("Failed to initialize NVML: Unknown Error") while the
+        # host still sees it; models then run on the CPU without any error. Restarting the container fixes it.
+        ollama = next((c for c in checks if c["key"] == "service:ollama"), None)
+        if rc == 0 and ollama and ollama["data"].get("state") == "running" and not paused:
+            key = "gpu:ollama"
+            r, o = run("docker", "compose", "exec", "-T", "ollama", "nvidia-smi", "-L", timeout=30)
+            ok = r == 0 and "GPU" in o
+            if not ok and may_fix(state, key):
+                note_fix(state, key)
+                r2, o2 = run("docker", "compose", "restart", "ollama", timeout=300)
+                act(key, "docker compose restart ollama (container lost the graphics card)", r2 == 0, o + "\n" + o2)
+                if r2 == 0:
+                    time.sleep(10)
+                    r, o = run("docker", "compose", "exec", "-T", "ollama", "nvidia-smi", "-L", timeout=30)
+                    ok = r == 0 and "GPU" in o
+            check(key, ok, "warn", detail=o[-200:])
 
     # ---- maintenance AI status (scripts/maintain.py) ----
     claude = shutil.which("claude") or next((str(p) for p in (Path.home() / ".local/bin/claude",) if p.exists()), "")
